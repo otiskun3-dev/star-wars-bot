@@ -4,6 +4,20 @@ import aiosqlite
 import datetime
 import math
 from collections import defaultdict
+import random
+
+# Import TCG cards from separate file
+# Original code had TCG_CARDS_DATABASE and related functions defined directly in main.py
+# New code imports them from 'tcg_cards' module and specifies the new TCG_DB_PATH
+from tcg_cards import (
+    get_card_by_id,
+    get_cards_by_rarity,
+    get_all_cards,
+    get_all_card_ids,
+    BOOSTER_DROP_RATES,
+    BOOSTER_PRICE,
+    CARDS_PER_BOOSTER
+)
 
 intents = discord.Intents.default()
 intents.messages = True
@@ -11,7 +25,9 @@ intents.message_content = True
 
 bot = commands.Bot(command_prefix='!', intents=intents, help_command=None)
 
-DB_PATH = "starwars_rp.db"
+# Separate database paths
+DB_PATH = "starwars_rp.db"  # Main RP database
+TCG_DB_PATH = "tcg_database.db"  # Separate TCG database
 
 shop_items = [
     # (item_name, category, max_stock, user_limit, price, durability)
@@ -64,405 +80,14 @@ shop_items = [
 ]
 
 # ==========================
-# SISTEMA TCG STAR WARS UNLIMITED - REFORMULADO
-# ==========================
-
-# Base de dados completa de cartas com IDs únicos baseados nos Card Numbers oficiais
-TCG_CARDS_DATABASE = {
-    # === COMMON CARDS ===
-    "SOR_001": {
-        "name": "Stormtrooper",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Imperial", "Trooper"],
-        "cost": 2,
-        "power": 2,
-        "hp": 2,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/001.png",
-        "description": "When Played: You may search your deck for up to 2 Stormtrooper units, reveal them, and draw them. \n\nWhile building the Empire's ranks, quantity is valued over quality."
-    },
-    "SOR_002": {
-        "name": "Clone Trooper",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Clone", "Trooper"],
-        "cost": 2,
-        "power": 2,
-        "hp": 2,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/002.png",
-        "description": "When Played: Ready a resource.\n\n\"We're just clones, sir. We're meant to be expendable.\""
-    },
-    "SOR_003": {
-        "name": "B1 Battle Droid",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Droid", "Trooper"],
-        "cost": 1,
-        "power": 1,
-        "hp": 1,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/003.png",
-        "description": "Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.)\n\n\"Roger, roger.\""
-    },
-    "SOR_004": {
-        "name": "Rebel Trooper",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Rebel", "Trooper"],
-        "cost": 2,
-        "power": 2,
-        "hp": 2,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/004.png",
-        "description": "When Played: Give a Shield token to another friendly unit.\n\nThey fight not for power, but for hope."
-    },
-    "SOR_005": {
-        "name": "First Order Stormtrooper",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["First Order", "Trooper"],
-        "cost": 2,
-        "power": 2,
-        "hp": 2,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/005.png",
-        "description": "Sentinel (Units in this arena can't attack your base unless they defeat this unit first.)\n\n\"We are the First Order.\""
-    },
-    "SOR_120": {
-        "name": "Repair",
-        "set": "Spark of Rebellion",
-        "type": "Event",
-        "traits": ["Cunning"],
-        "cost": 1,
-        "power": 0,
-        "hp": 0,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/120.png",
-        "description": "Heal 3 damage from a unit.\n\n\"Almost there... just a few more adjustments.\""
-    },
-    "SOR_121": {
-        "name": "Sabotage",
-        "set": "Spark of Rebellion",
-        "type": "Event",
-        "traits": ["Cunning"],
-        "cost": 2,
-        "power": 0,
-        "hp": 0,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/121.png",
-        "description": "Deal 2 damage to a unit. If it's defeated this way, ready a resource.\n\n\"The perfect sabotage is one they never see coming.\""
-    },
-    "SOR_150": {
-        "name": "Blaster Pistol",
-        "set": "Spark of Rebellion",
-        "type": "Upgrade",
-        "traits": ["Weapon"],
-        "cost": 1,
-        "power": 1,
-        "hp": 0,
-        "rarity": "Common",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/150.png",
-        "description": "Attached unit gains: 'When Played: You may deal 1 damage to an enemy unit.'\n\nSimple, reliable, and deadly in the right hands."
-    },
-
-    # === UNCOMMON CARDS ===
-    "SOR_030": {
-        "name": "Death Trooper",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Imperial", "Trooper"],
-        "cost": 4,
-        "power": 4,
-        "hp": 3,
-        "rarity": "Uncommon",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/030.png",
-        "description": "When Played: You may defeat a damaged enemy unit.\n\nElite soldiers of the Empire, striking fear into the hearts of rebels everywhere."
-    },
-    "SOR_031": {
-        "name": "Clone Captain Rex",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Clone", "Official"],
-        "cost": 4,
-        "power": 3,
-        "hp": 4,
-        "rarity": "Uncommon",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/031.png",
-        "description": "When Played: Search your deck for a Clone unit, reveal it, and draw it.\n\n\"Experience outranks everything.\""
-    },
-    "SOR_032": {
-        "name": "IG-88",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Droid", "Bounty Hunter"],
-        "cost": 5,
-        "power": 4,
-        "hp": 4,
-        "rarity": "Uncommon",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/032.png",
-        "description": "When Defeated: Deal damage to an enemy unit equal to this unit's remaining power.\n\n\"I will find them. It is what I do.\""
-    },
-    "SOR_037": {
-        "name": "TIE Fighter",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Imperial", "Fighter"],
-        "cost": 3,
-        "power": 3,
-        "hp": 1,
-        "rarity": "Uncommon",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/037.png",
-        "description": "Ambush (When you play this unit, it may ready and attack an enemy unit.)\n\nFast and numerous, they swarm across the battlefield."
-    },
-    "SOR_038": {
-        "name": "X-wing",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Rebel", "Fighter"],
-        "cost": 4,
-        "power": 3,
-        "hp": 3,
-        "rarity": "Uncommon",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/038.png",
-        "description": "When Played: You may deal 2 damage to an enemy unit.\n\nThe starfighter that dealt the killing blow to the Death Star."
-    },
-    "SOR_140": {
-        "name": "Force Lightning",
-        "set": "Spark of Rebellion",
-        "type": "Event",
-        "traits": ["Force", "Villainy"],
-        "cost": 3,
-        "power": 0,
-        "hp": 0,
-        "rarity": "Uncommon",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/140.png",
-        "description": "Deal 3 damage divided as you choose among any number of units.\n\n\"Power! Unlimited power!\""
-    },
-    "SOR_160": {
-        "name": "Lightsaber",
-        "set": "Spark of Rebellion",
-        "type": "Upgrade",
-        "traits": ["Weapon", "Jedi", "Sith"],
-        "cost": 2,
-        "power": 3,
-        "hp": 0,
-        "rarity": "Uncommon",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/160.png",
-        "description": "Attached unit gains: 'When Played: You may defeat an enemy unit with 3 or less remaining HP.'\n\nAn elegant weapon for a more civilized age."
-    },
-
-    # === RARE CARDS ===
-    "SOR_060": {
-        "name": "Darth Vader",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Force User", "Imperial", "Sith"],
-        "cost": 8,
-        "power": 7,
-        "hp": 8,
-        "rarity": "Rare",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/cards?cid=9389694773",
-        "description": "Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.)\nWhen Played: Deal 1 damage to each enemy unit.\n\n\"I find your lack of faith disturbing.\""
-    },
-    "SOR_061": {
-        "name": "Luke Skywalker",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Force User", "Rebel", "Jedi"],
-        "cost": 7,
-        "power": 6,
-        "hp": 6,
-        "rarity": "Rare",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/061.png",
-        "description": "When Played: You may ready up to 2 resources.\nWhen Defeated: You may play an Event from your hand for free.\n\n\"I'll never turn to the dark side.\""
-    },
-    "SOR_062": {
-        "name": "Princess Leia",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Official", "Rebel"],
-        "cost": 5,
-        "power": 4,
-        "hp": 5,
-        "rarity": "Rare",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/062.png",
-        "description": "When Played: Ready all friendly units.\nAction [3 resources]: Ready this unit.\n\n\"Help me, Obi-Wan Kenobi. You're my only hope.\""
-    },
-    "SOR_067": {
-        "name": "Millennium Falcon",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Transport", "Rebel"],
-        "cost": 8,
-        "power": 6,
-        "hp": 8,
-        "rarity": "Rare",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/067.png",
-        "description": "Ambush (When you play this unit, it may ready and attack an enemy unit.)\nWhen Played: You may heal 4 damage from your base.\n\n\"She may not look like much, but she's got it where it counts.\""
-    },
-    "SOR_170": {
-        "name": "I Am Your Father",
-        "set": "Spark of Rebellion",
-        "type": "Event",
-        "traits": ["Force"],
-        "cost": 6,
-        "power": 0,
-        "hp": 0,
-        "rarity": "Rare",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/170.png",
-        "description": "Search an opponent's deck for a card, reveal it, and put it into their hand. Then they shuffle their deck.\n\n\"Search your feelings, you know it to be true.\""
-    },
-    "SOR_200": {
-        "name": "Death Star",
-        "set": "Spark of Rebellion",
-        "type": "Base",
-        "traits": ["Imperial"],
-        "cost": 0,
-        "power": 0,
-        "hp": 25,
-        "rarity": "Rare",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/200.png",
-        "description": "Epic Action: If you control 6 or more resources, defeat all enemy units.\n\n\"That's no moon... it's a space station.\""
-    },
-
-    # === LEGENDARY CARDS ===
-    "SOR_001L": {
-        "name": "Emperor Palpatine",
-        "set": "Spark of Rebellion",
-        "type": "Leader",
-        "traits": ["Force User", "Imperial", "Official", "Sith"],
-        "cost": 0,
-        "power": 0,
-        "hp": 30,
-        "rarity": "Legendary",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/001L.png",
-        "description": "Epic Action: Deal 8 damage to a unit.\nDeploy: Deal 1 damage to an enemy unit.\n\n\"Good. Use your aggressive feelings, boy. Let the hate flow through you.\""
-    },
-    "SOR_002L": {
-        "name": "Luke Skywalker",
-        "set": "Spark of Rebellion",
-        "type": "Leader",
-        "traits": ["Force User", "Jedi", "Rebel"],
-        "cost": 0,
-        "power": 0,
-        "hp": 30,
-        "rarity": "Legendary",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/002L.png",
-        "description": "Epic Action: Ready all friendly units.\nDeploy: You may heal 2 damage from your base.\n\n\"I am a Jedi, like my father before me.\""
-    },
-    "SOR_003L": {
-        "name": "Darth Vader",
-        "set": "Spark of Rebellion",
-        "type": "Leader",
-        "traits": ["Force User", "Imperial", "Sith"],
-        "cost": 0,
-        "power": 0,
-        "hp": 30,
-        "rarity": "Legendary",
-        "variant": "Standard",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/003L.png",
-        "description": "Epic Action: Deal 4 damage to a unit and 4 damage to another unit.\nDeploy: Deal 2 damage to an enemy unit.\n\n\"You don't know the power of the dark side.\""
-    },
-
-    # === VARIANT CARDS (FOIL) ===
-    "SOR_001F": {
-        "name": "Stormtrooper",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Imperial", "Trooper"],
-        "cost": 2,
-        "power": 2,
-        "hp": 2,
-        "rarity": "Common",
-        "variant": "Foil",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/001F.png",
-        "description": "When Played: You may search your deck for up to 2 Stormtrooper units, reveal them, and draw them. \n\nWhile building the Empire's ranks, quantity is valued over quality."
-    },
-    "SOR_060S": {
-        "name": "Darth Vader",
-        "set": "Spark of Rebellion",
-        "type": "Unit",
-        "traits": ["Force User", "Imperial", "Sith"],
-        "cost": 8,
-        "power": 7,
-        "hp": 8,
-        "rarity": "Rare",
-        "variant": "Showcase",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/060S.png",
-        "description": "Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.)\nWhen Played: Deal 1 damage to each enemy unit.\n\n\"I find your lack of faith disturbing.\""
-    },
-    "SOR_001H": {
-        "name": "Emperor Palpatine",
-        "set": "Spark of Rebellion",
-        "type": "Leader",
-        "traits": ["Force User", "Imperial", "Official", "Sith"],
-        "cost": 0,
-        "power": 0,
-        "hp": 30,
-        "rarity": "Legendary",
-        "variant": "Hyperspace",
-        "image_url": "https://starwarsunlimited.com/api/cards/SOR/001H.png",
-        "description": "Epic Action: Deal 8 damage to a unit.\nDeploy: Deal 1 damage to an enemy unit.\n\n\"Good. Use your aggressive feelings, boy. Let the hate flow through you.\""
-    }
-}
-
-# Função para buscar carta por ID
-def get_card_by_id(card_id):
-    return TCG_CARDS_DATABASE.get(card_id, None)
-
-# Função para buscar cartas por raridade
-def get_cards_by_rarity(rarity):
-    return [card_data for card_data in TCG_CARDS_DATABASE.values() if card_data["rarity"] == rarity]
-
-# Função para buscar todas as cartas
-def get_all_cards():
-    return list(TCG_CARDS_DATABASE.values())
-
-# Probabilidades de drop por raridade (melhoradas)
-BOOSTER_DROP_RATES = {
-    "Common": 0.60,      # 60% de chance
-    "Uncommon": 0.28,    # 28% de chance
-    "Rare": 0.10,        # 10% de chance
-    "Legendary": 0.02    # 2% de chance
-}
-
-# Configurações do sistema
-BOOSTER_PRICE = 150  # CG por booster
-CARDS_PER_BOOSTER = 5  # Número de cartas por booster
-
-# ==========================
 # BANCO DE DADOS E INICIALIZAÇÃO
 # ==========================
 
 @bot.event
 async def on_ready():
     print(f"Bot online como {bot.user}")
-    await init_db()
+    await init_main_db()
+    await init_tcg_db()
     if not restock_shop.is_running():
         restock_shop.start()
 
@@ -480,7 +105,8 @@ async def on_error(event, *args, **kwargs):
     print(f"Erro no evento {event}:")
     traceback.print_exc()
 
-async def init_db():
+async def init_main_db():
+    """Inicializar database principal (RP)"""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute('''
             CREATE TABLE IF NOT EXISTS users (
@@ -604,50 +230,6 @@ async def init_db():
             )
         ''')
 
-        # === SISTEMA TCG - TABELAS ===
-        await db.execute('''
-            CREATE TABLE IF NOT EXISTS tcg_collection (
-                collection_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                card_id TEXT,
-                card_name TEXT,
-                card_rarity TEXT,
-                card_set TEXT,
-                card_type TEXT,
-                card_cost INTEGER,
-                card_power INTEGER,
-                card_hp INTEGER,
-                card_image_url TEXT,
-                quantity INTEGER DEFAULT 1,
-                acquired_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(user_id, card_id)
-            )
-        ''')
-
-        await db.execute('''
-            CREATE TABLE IF NOT EXISTS tcg_trades (
-                trade_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                sender_id INTEGER,
-                receiver_id INTEGER,
-                sender_card_name TEXT,
-                receiver_card_name TEXT,
-                status TEXT DEFAULT 'pending',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        ''')
-
-        await db.execute('''
-            CREATE TABLE IF NOT EXISTS tcg_sales (
-                sale_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                seller_id INTEGER,
-                card_name TEXT,
-                card_rarity TEXT,
-                price_cg INTEGER,
-                status TEXT DEFAULT 'available',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        ''')
-
         # Inicializar estoque se vazio
         cursor = await db.execute("SELECT COUNT(*) FROM shop_stock")
         count = (await cursor.fetchone())[0]
@@ -668,6 +250,79 @@ async def init_db():
             ''', (faction,))
 
         await db.commit()
+
+async def init_tcg_db():
+    """Inicializar database TCG separada"""
+    async with aiosqlite.connect(TCG_DB_PATH) as db:
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS tcg_collection (
+                collection_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                card_id TEXT,
+                quantity INTEGER DEFAULT 1,
+                acquired_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(user_id, card_id)
+            )
+        ''')
+
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS tcg_trades (
+                trade_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_id INTEGER,
+                receiver_id INTEGER,
+                sender_card_id TEXT,
+                receiver_card_id TEXT,
+                status TEXT DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS tcg_sales (
+                sale_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                seller_id INTEGER,
+                card_id TEXT,
+                price_cg INTEGER,
+                status TEXT DEFAULT 'available',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+
+        await db.commit()
+
+# ==========================
+# HELPER FUNCTIONS FOR CG SYNC
+# ==========================
+
+async def add_credits_to_user(user_id, amount):
+    """Adicionar créditos ao usuário no database principal"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('''
+            INSERT INTO users (user_id, credits) VALUES (?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET credits = credits + ?
+        ''', (user_id, amount, amount))
+        await db.commit()
+
+async def remove_credits_from_user(user_id, amount):
+    """Remover créditos do usuário no database principal"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (user_id,))
+        row = await cursor.fetchone()
+        current_credits = row[0] if row else 0
+
+        if current_credits >= amount:
+            new_credits = current_credits - amount
+            await db.execute("UPDATE users SET credits = ? WHERE user_id = ?", (new_credits, user_id))
+            await db.commit()
+            return True
+        return False
+
+async def get_user_credits(user_id):
+    """Obter créditos do usuário"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (user_id,))
+        row = await cursor.fetchone()
+        return row[0] if row else 0
 
 # ==========================
 # REABASTECER LOJA SEMANALMENTE
@@ -992,9 +647,7 @@ async def comprar(ctx, *, args: str):
             return
 
         # Verificar créditos
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (ctx.author.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
+        credits = await get_user_credits(ctx.author.id)
         total_cost = price * quantity
 
         if credits < total_cost:
@@ -1297,9 +950,7 @@ async def reparar(ctx, *args):
         cost = int(cost)
 
         # Verificar saldo
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (ctx.author.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
+        credits = await get_user_credits(ctx.author.id)
 
         if credits < cost:
             await ctx.send(f"❌ Você não tem créditos suficientes para reparar este item. Custo: {cost} CG, você tem: {credits} CG.")
@@ -1323,27 +974,19 @@ async def transferir(ctx, member: discord.Member, amount: int):
         await ctx.send("❌ Quantidade deve ser maior que zero.")
         return
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (ctx.author.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
+    # Usar funções unificadas para gerenciar créditos
+    success = await remove_credits_from_user(ctx.author.id, amount)
+    if not success:
+        await ctx.send("❌ Você não tem créditos suficientes para transferir.")
+        return
 
-        if credits < amount:
-            await ctx.send("❌ Você não tem créditos suficientes para transferir.")
-            return
+    await add_credits_to_user(member.id, amount)
 
-        new_credits = credits - amount
-        await db.execute("UPDATE users SET credits = ? WHERE user_id = ?", (new_credits, ctx.author.id))
+    # Obter novos saldos para confirmação
+    sender_new_balance = await get_user_credits(ctx.author.id)
+    # receiver_new_balance = await get_user_credits(member.id) # Not strictly needed for confirmation message
 
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
-        new_credits = credits + amount
-        await db.execute("UPDATE users SET credits = ? WHERE user_id = ?", (new_credits, member.id))
-
-        await db.commit()
-
-    await ctx.send(f"✅ Transferidos {amount} CG para {member.name}. Saldo restante: {new_credits} CG.")
+    await ctx.send(f"✅ Transferidos {amount} CG para {member.name}. Seu saldo restante: {sender_new_balance} CG.")
 
 # ==========================
 # DESCARTAR ITEM
@@ -1351,12 +994,16 @@ async def transferir(ctx, member: discord.Member, amount: int):
 
 @bot.command(name="descartar")
 async def descartar(ctx, *args):
+    if len(args) == 0:
+        await ctx.send("❌ Uso: `!descartar <item>` ou `!descartar <item> <ID>`")
+        return
+
+    # descartar <item_name> - discard first item
     if len(args) == 1:
-        # descartar <item_name> - discard first item
         item_name = args[0].strip()
         inventory_id = None
+    # descartar <item_name> <inventory_id> - discard specific item
     elif len(args) == 2:
-        # descartar <item_name> <inventory_id> - discard specific item
         item_name = args[0].strip()
         try:
             inventory_id = int(args[1])
@@ -1403,9 +1050,7 @@ class ProfileView(View):
             profile_data = await cursor.fetchone()
 
             # Buscar dados do usuário
-            cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (self.target.id,))
-            user_data = await cursor.fetchone()
-            credits = user_data[0] if user_data else 0
+            credits = await get_user_credits(self.target.id)
 
             # Buscar rankings
             cursor = await db.execute("SELECT rank_type, wins FROM rankings WHERE user_id = ?", (self.target.id,))
@@ -1414,9 +1059,6 @@ class ProfileView(View):
             # Contar itens no inventário por categoria
             cursor = await db.execute("SELECT category, COUNT(*) FROM inventory WHERE user_id = ? GROUP BY category", (self.target.id,))
             inventory_stats = dict(await cursor.fetchall())
-
-            # Buscar materiais
-            # Materiais não aparecem mais no inventário, apenas no saldo
 
         if profile_data:
             bio, title, color, favorite_weapon, faction = profile_data
@@ -1515,7 +1157,7 @@ class ProfileView(View):
             value=(
                 "`!setbio <texto>` - Definir biografia\n"
                 "`!settitle <título>` - Definir título\n"
-                "`!setfaction <facção>` - Definir facção\n"
+                "`!setfaction <facção>` - Definir facção (República, Império, etc.)\n"
                 "`!setweapon <arma>` - Definir arma favorita\n"
                 "`!setcolor <hex>` - Definir cor (ex: FF0000)"
             ),
@@ -1743,8 +1385,6 @@ async def rankings_leaderboard(ctx, rank_type: str = "all"):
 
 @bot.command(name="minerar")
 async def minerar(ctx):
-    import random
-
     async with aiosqlite.connect(DB_PATH) as db:
         # Verificar cooldown
         cursor = await db.execute("SELECT last_mining FROM mining_cooldown WHERE user_id = ?", (ctx.author.id,))
@@ -1773,7 +1413,7 @@ async def minerar(ctx):
             embed = discord.Embed(
                 title="⛏️ Mineração Falhou!",
                 description="Você não conseguiu encontrar nenhum material desta vez. Tente novamente em 24 horas.",
-                color=0x8B0000
+                color=0x8B4513
             )
             embed.set_footer(text="Próxima mineração disponível em 24 horas")
             await ctx.send(embed=embed)
@@ -2227,6 +1867,17 @@ async def contrabando_comprar(ctx, listing_id: int):
             inline=False
         )
 
+        # Buscar durabilidade máxima
+        cursor = await db.execute("SELECT durability FROM shop_stock WHERE item_name = ?", (item_name,))
+        shop_data = await cursor.fetchone()
+        max_dur = shop_data[0] if shop_data else 0
+
+        embed.add_field(
+            name="⚡ Durabilidade",
+            value=f"{durability}/{max_dur}" if max_dur > 0 else "Uso único",
+            inline=True
+        )
+
         await ctx.send(embed=embed)
 
 # ==========================
@@ -2286,8 +1937,7 @@ async def vender_material(ctx, material_name: str, quantity: int = 1):
         await db.commit()
 
         # 5. Obter o novo saldo de créditos para exibir na mensagem
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (ctx.author.id,))
-        new_credits_balance = (await cursor.fetchone())[0]
+        new_credits_balance = await get_user_credits(ctx.author.id)
 
         await ctx.send(f"✅ Você vendeu {quantity}x {display_name} por {total_sale_value} CG. Seu novo saldo é {new_credits_balance} CG.")
 
@@ -2330,18 +1980,8 @@ async def addcg(ctx, member: discord.Member, amount: int):
         await ctx.send("❌ Quantidade deve ser maior que zero.")
         return
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
-        new_credits = credits + amount
-
-        await db.execute('''
-            INSERT INTO users (user_id, credits) VALUES (?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET credits = excluded.credits
-        ''', (member.id, new_credits))
-        await db.commit()
-
+    await add_credits_to_user(member.id, amount)
+    new_credits = await get_user_credits(member.id)
     await ctx.send(f"✅ Adicionados {amount} CG para {member.name}. Novo saldo: {new_credits} CG.")
 
 @bot.command(name="removercg")
@@ -2351,15 +1991,13 @@ async def removercg(ctx, member: discord.Member, amount: int):
         await ctx.send("❌ Quantidade deve ser maior que zero.")
         return
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
-        new_credits = max(0, credits - amount)
+    success = await remove_credits_from_user(member.id, amount)
+    if not success:
+        current_credits = await get_user_credits(member.id)
+        await ctx.send(f"❌ {member.name} possui apenas {current_credits} CG.")
+        return
 
-        await db.execute("UPDATE users SET credits = ? WHERE user_id = ?", (new_credits, member.id))
-        await db.commit()
-
+    new_credits = await get_user_credits(member.id)
     await ctx.send(f"✅ Removidos {amount} CG de {member.name}. Novo saldo: {new_credits} CG.")
 
 @bot.command(name="additem")
@@ -2397,6 +2035,7 @@ async def additem(ctx, member: discord.Member, *, args: str):
                 added_count += 1
             except Exception as e:
                 # Skip this iteration if there's an error
+                print(f"Error adding item: {e}") # Log the error for debugging
                 continue
 
         await db.commit()
@@ -2606,14 +2245,12 @@ async def vender(ctx, *args):
 
         await db.execute("DELETE FROM inventory WHERE inventory_id = ?", (inventory_id,))
 
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (ctx.author.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
-        new_credits = credits + earnings
+        # Adicionar earnings ao saldo do usuário
+        await add_credits_to_user(ctx.author.id, earnings)
 
-        await db.execute("UPDATE users SET credits = ? WHERE user_id = ?", (new_credits, ctx.author.id))
         await db.commit()
 
+        new_credits = await get_user_credits(ctx.author.id)
         await ctx.send(f"✅ Vendido {found_item_name} (ID: {inventory_id}) por {earnings} CG. Saldo: {new_credits} CG.")
 
 # ==========================
@@ -2632,8 +2269,12 @@ async def ranking(ctx):
     )
 
     for i, (user_id, credits) in enumerate(rows, start=1):
-        user = await bot.fetch_user(user_id)
-        embed.add_field(name=f"{i}. {user.name}", value=f"{credits} CG", inline=False)
+        try:
+            user = await bot.fetch_user(user_id)
+            embed.add_field(name=f"{i}. {user.name}", value=f"{credits} CG", inline=False)
+        except:
+            embed.add_field(name=f"{i}. Usuário Desconhecido", value=f"{credits} CG", inline=False)
+
 
     await ctx.send(embed=embed)
 
@@ -2720,9 +2361,9 @@ async def ajuda(ctx):
         name="🎴 TCG Star Wars Unlimited",
         value=(
             "`!booster [quantidade]` - Comprar 1-20 booster packs (150 CG cada)\n"
-            "`!colecao [@usuário]` - Ver coleção de cartas\n"
-            "`!carta <nome>` - Ver detalhes e imagem de uma carta específica\n"
-            "`!trocar @usuário <minha_carta> <carta_dele>` - Propor troca\n"
+            "`!colecao [@usuário]` - Ver coleção de cartas (mostra IDs)\n"
+            "`!carta <nome ou ID>` - Ver detalhes de uma carta específica\n"
+            "`!trocar @usuário <meu_ID> <ID_dele>` - Propor troca usando IDs\n"
             "`!aceitar_troca` - Aceitar última proposta recebida\n"
             "`!rejeitar_troca` - Rejeitar última proposta recebida\n"
             "`!minhas_trocas` - Ver suas propostas pendentes"
@@ -2734,11 +2375,11 @@ async def ajuda(ctx):
     embed.add_field(
         name="💰 Mercado de Cartas",
         value=(
-            "`!vender_carta <preço> <nome_carta>` - Colocar carta à venda\n"
-            "`!mercado_cartas [raridade]` - Ver cartas à venda\n"
-            "`!comprar_carta <ID>` - Comprar carta de outro jogador\n"
+            "`!vender_carta <preço> <ID_carta>` - Colocar carta à venda usando ID\n"
+            "`!mercado_cartas [raridade]` - Ver cartas à venda (mostra nomes + IDs)\n"
+            "`!comprar_carta <Sale_ID>` - Comprar carta de outro jogador\n"
             "`!minhas_vendas` - Ver suas cartas à venda\n"
-            "`!cancelar_venda <ID>` - Cancelar uma venda\n"
+            "`!cancelar_venda <Sale_ID>` - Cancelar uma venda\n"
         ),
         inline=False
     )
@@ -3236,8 +2877,6 @@ class BoosterCarousel(View):
                 inline=False
             )
 
-        # Definir imagem
-        embed.set_image(url=card_data.get('image_url', ''))
         embed.set_footer(text="Use os botões para navegar pelas cartas")
 
         if interaction:
@@ -3313,31 +2952,29 @@ class BoosterCarousel(View):
 @bot.command(name="booster")
 async def comprar_booster(ctx, quantidade: int = 1):
     """Comprar um ou múltiplos booster packs de cartas do Star Wars Unlimited"""
-    import random
 
-    if quantidade <= 0:
-        await ctx.send("❌ Você deve comprar pelo menos 1 booster.")
+    if quantidade <= 0 or quantidade > 20:
+        await ctx.send("❌ Você deve comprar entre 1 e 20 boosters.")
         return
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        # Verificar créditos do usuário
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (ctx.author.id,))
-        row = await cursor.fetchone()
-        credits = row[0] if row else 0
+    total_cost = BOOSTER_PRICE * quantidade
 
-        total_cost = BOOSTER_PRICE * quantidade
+    # Verificar créditos usando função unificada
+    user_credits = await get_user_credits(ctx.author.id)
+    if user_credits < total_cost:
+        await ctx.send(f"❌ Você não tem créditos suficientes! Precisa de {total_cost} CG, você tem {user_credits} CG.")
+        return
 
-        if credits < total_cost:
-            await ctx.send(f"❌ Você não tem créditos suficientes! Precisa de {total_cost} CG, você tem {credits} CG.")
-            return
+    # Descontar créditos
+    success = await remove_credits_from_user(ctx.author.id, total_cost)
+    if not success:
+        await ctx.send("❌ Erro ao processar pagamento. Tente novamente.")
+        return
 
-        # Descontar créditos
-        new_credits = credits - total_cost
-        await db.execute("UPDATE users SET credits = ? WHERE user_id = ?", (new_credits, ctx.author.id))
+    # Gerar cartas para todos os boosters
+    all_pulled_cards = []
 
-        # Gerar cartas para todos os boosters
-        all_pulled_cards = []
-
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
         for booster_num in range(quantidade):
             for _ in range(CARDS_PER_BOOSTER):
                 # Determinar raridade baseada na probabilidade
@@ -3356,317 +2993,122 @@ async def comprar_booster(ctx, quantidade: int = 1):
                 if available_cards:
                     selected_card_data = random.choice(available_cards)
 
-                    # Obter ID da carta para usar no banco de dados
+                    # Obter ID da carta
                     selected_card_id = None
-                    for card_id, data in TCG_CARDS_DATABASE.items():
-                        if data == selected_card_data:
+                    for card_id in get_all_card_ids():
+                        if get_card_by_id(card_id) == selected_card_data:
                             selected_card_id = card_id
                             break
 
                     if not selected_card_id:
-                        continue # Pular se não encontrar o ID da carta
+                        continue
 
-                    # Verificar se já possui a carta
-                    cursor = await db.execute('''
+                    # Verificar se já possui a carta na coleção TCG
+                    cursor = await tcg_db.execute('''
                         SELECT collection_id, quantity FROM tcg_collection
                         WHERE user_id = ? AND card_id = ?
                     ''', (ctx.author.id, selected_card_id))
                     existing = await cursor.fetchone()
 
                     is_new = existing is None
-                    previous_qty = existing[0] if existing else 0
+                    previous_qty = existing[1] if existing else 0
 
-                    # Adicionar à coleção
+                    # Adicionar à coleção TCG
                     if existing:
-                        await db.execute('''
+                        await tcg_db.execute('''
                             UPDATE tcg_collection SET quantity = quantity + 1
                             WHERE user_id = ? AND card_id = ?
                         ''', (ctx.author.id, selected_card_id))
                     else:
-                        await db.execute('''
-                            INSERT INTO tcg_collection (user_id, card_id, card_name, card_rarity, card_set, card_type, card_cost, card_power, card_hp, card_image_url, quantity)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-                        ''', (ctx.author.id, selected_card_id, selected_card_data['name'], selected_card_data['rarity'], selected_card_data['set'],
-                              selected_card_data['type'], selected_card_data['cost'], selected_card_data['power'], selected_card_data['hp'], selected_card_data.get('image_url', '')))
+                        await tcg_db.execute('''
+                            INSERT INTO tcg_collection (user_id, card_id, quantity)
+                            VALUES (?, ?, 1)
+                        ''', (ctx.author.id, selected_card_id))
 
                     all_pulled_cards.append((selected_card_id, is_new, previous_qty))
 
-        await db.commit()
+        await tcg_db.commit()
 
-        # Mostrar resultado
-        if quantidade == 1:
-            # Para 1 booster, usar carrossel interativo
-            await ctx.send(f"🎴 **Booster Pack aberto!** Você gastou {total_cost} CG e puxou {CARDS_PER_BOOSTER} cartas:")
-            carousel = BoosterCarousel(ctx, all_pulled_cards)
-            await carousel.update_display()
-        else:
-            # Para múltiplos boosters, mostrar resumo
-            card_summary = {}
-            rarity_counts = {"Common": 0, "Uncommon": 0, "Rare": 0, "Legendary": 0}
-            new_count = 0
-            repeated_count = 0
+    # Obter saldo atualizado
+    new_credits = await get_user_credits(ctx.author.id)
 
-            for card_id, is_new, _ in all_pulled_cards:
-                card_data = get_card_by_id(card_id)
-                if card_data:
-                    card_name = card_data['name']
-                    rarity = card_data['rarity']
+    # Mostrar resultado
+    if quantidade == 1:
+        # Para 1 booster, usar carrossel interativo
+        await ctx.send(f"🎴 **Booster Pack aberto!** Você gastou {total_cost} CG e puxou {CARDS_PER_BOOSTER} cartas:")
+        carousel = BoosterCarousel(ctx, all_pulled_cards)
+        await carousel.update_display()
+    else:
+        # Para múltiplos boosters, mostrar resumo
+        card_summary = {}
+        rarity_counts = {"Common": 0, "Uncommon": 0, "Rare": 0, "Legendary": 0}
+        new_count = 0
+        repeated_count = 0
 
-                    rarity_counts[rarity] += 1
-                    if is_new:
-                        new_count += 1
-                    else:
-                        repeated_count += 1
+        for card_id, is_new, _ in all_pulled_cards:
+            card_data = get_card_by_id(card_id)
+            if card_data:
+                card_name = card_data['name']
+                rarity = card_data['rarity']
 
-                    if card_name in card_summary:
-                        card_summary[card_name] += 1
-                    else:
-                        card_summary[card_name] = 1
+                rarity_counts[rarity] += 1
+                if is_new:
+                    new_count += 1
+                else:
+                    repeated_count += 1
 
-            embed = discord.Embed(
-                title=f"🎴 {quantidade} Booster Packs Abertos!",
-                description=f"Você gastou {total_cost} CG e puxou {len(all_pulled_cards)} cartas:",
-                color=0x00ff00
-            )
-
-            # Estatísticas por raridade
-            rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
-            rarity_stats = []
-            for rarity, count in rarity_counts.items():
-                if count > 0:
-                    rarity_stats.append(f"{rarity_emoji[rarity]} {count} {rarity}")
-
-            embed.add_field(
-                name="📊 Por Raridade",
-                value="\n".join(rarity_stats) if rarity_stats else "Nenhuma carta",
-                inline=True
-            )
-
-            embed.add_field(
-                name="📈 Novas vs Repetidas",
-                value=f"🆕 Novas: {new_count}\n🔄 Repetidas: {repeated_count}",
-                inline=True
-            )
-
-            # Top cartas obtidas
-            top_cards = sorted(card_summary.items(), key=lambda x: x[1], reverse=True)[:10]
-            cards_text = []
-            for card_name, qty in top_cards:
-                qty_text = f" (x{qty})" if qty > 1 else ""
-                cards_text.append(f"• {card_name}{qty_text}")
-
-            embed.add_field(
-                name="🃏 Cartas Mais Obtidas",
-                value="\n".join(cards_text[:10]) if cards_text else "Nenhuma",
-                inline=False
-            )
-
-            embed.set_footer(text=f"Saldo restante: {new_credits} CG | Use !colecao para ver sua coleção")
-            await ctx.send(embed=embed)
-
-class CatalogoView(View):
-    def __init__(self, ctx):
-        super().__init__(timeout=300)
-        self.ctx = ctx
-        self.current_page = 1
-        self.cards_per_page = 6
-        self.current_filter = "Todas"
-        self.current_type = "Todas"
-        self.all_cards = get_all_cards()
-
-    async def get_filtered_cards(self):
-        filtered_cards = self.all_cards
-
-        # Filtrar por raridade
-        if self.current_filter != "Todas":
-            filtered_cards = [card for card in filtered_cards if card['rarity'] == self.current_filter]
-
-        # Filtrar por tipo
-        if self.current_type != "Todas":
-            filtered_cards = [card for card in filtered_cards if card['type'] == self.current_type]
-
-        return filtered_cards
-
-    async def update_display(self, interaction=None):
-        filtered_cards = await self.get_filtered_cards()
-        total_pages = max(1, math.ceil(len(filtered_cards) / self.cards_per_page))
-        self.current_page = min(self.current_page, total_pages)
-
-        start_idx = (self.current_page - 1) * self.cards_per_page
-        end_idx = start_idx + self.cards_per_page
-        page_cards = filtered_cards[start_idx:end_idx]
+                if card_name in card_summary:
+                    card_summary[card_name] += 1
+                else:
+                    card_summary[card_name] = 1
 
         embed = discord.Embed(
-            title="📚 Catálogo Star Wars Unlimited",
-            description=f"**Total de cartas:** {len(self.all_cards)} | **Filtradas:** {len(filtered_cards)}",
-            color=0x0099ff
+            title=f"🎴 {quantidade} Booster Packs Abertos!",
+            description=f"Você gastou {total_cost} CG e puxou {len(all_pulled_cards)} cartas:",
+            color=0x00ff00
+        )
+
+        # Estatísticas por raridade
+        rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
+        rarity_stats = []
+        for rarity, count in rarity_counts.items():
+            if count > 0:
+                rarity_stats.append(f"{rarity_emoji[rarity]} {count} {rarity}")
+
+        embed.add_field(
+            name="📊 Por Raridade",
+            value="\n".join(rarity_stats) if rarity_stats else "Nenhuma carta",
+            inline=True
         )
 
         embed.add_field(
-            name="🔍 Filtros Ativos",
-            value=f"**Raridade:** {self.current_filter} | **Tipo:** {self.current_type}\n**Página:** {self.current_page}/{total_pages}",
+            name="📈 Novas vs Repetidas",
+            value=f"🆕 Novas: {new_count}\n🔄 Repetidas: {repeated_count}",
+            inline=True
+        )
+
+        # Top cartas obtidas
+        top_cards = sorted(card_summary.items(), key=lambda x: x[1], reverse=True)[:10]
+        cards_text = []
+        for card_name, qty in top_cards:
+            qty_text = f" (x{qty})" if qty > 1 else ""
+            cards_text.append(f"• {card_name}{qty_text}")
+
+        embed.add_field(
+            name="🃏 Cartas Mais Obtidas",
+            value="\n".join(cards_text[:10]) if cards_text else "Nenhuma",
             inline=False
         )
 
-        if page_cards:
-            rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
-            type_emoji = {"Unit": "⚔️", "Event": "⚡", "Upgrade": "🔧", "Base": "🏛️", "Leader": "👑"}
-
-            cards_text = []
-            for card in page_cards:
-                card_id = next((k for k, v in TCG_CARDS_DATABASE.items() if v == card), "")
-                emoji_r = rarity_emoji.get(card['rarity'], '❓')
-                emoji_t = type_emoji.get(card['type'], '📄')
-
-                stats_text = ""
-                if card['cost'] > 0:
-                    stats_text += f" [{card['cost']}⭐"
-                    if card['power'] > 0 or card['hp'] > 0:
-                        stats_text += f"|{card['power']}⚔️{card['hp']}❤️"
-                    stats_text += "]"
-
-                cards_text.append(f"{emoji_r}{emoji_t} **{card['name']}**{stats_text}\n`ID: {card_id}` • {card['variant']}")
-
-            embed.add_field(
-                name="🃏 Cartas nesta página:",
-                value="\n\n".join(cards_text),
-                inline=False
-            )
-        else:
-            embed.add_field(
-                name="🃏 Cartas:",
-                value="Nenhuma carta encontrada com estes filtros.",
-                inline=False
-            )
-
-        embed.set_footer(text="Use os botões para navegar | !carta <nome ou ID> para detalhes")
-
-        if interaction:
-            await interaction.response.edit_message(embed=embed, view=self)
-        else:
-            await self.ctx.send(embed=embed, view=self)
-
-    @discord.ui.button(label="Todas", style=discord.ButtonStyle.secondary, row=0)
-    async def todas_raridades(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_filter = "Todas"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="⚪ Common", style=discord.ButtonStyle.secondary, row=0)
-    async def common_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_filter = "Common"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="🟢 Uncommon", style=discord.ButtonStyle.success, row=0)
-    async def uncommon_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_filter = "Uncommon"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="🔵 Rare", style=discord.ButtonStyle.primary, row=0)
-    async def rare_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_filter = "Rare"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="🟠 Legendary", style=discord.ButtonStyle.danger, row=0)
-    async def legendary_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_filter = "Legendary"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="⚔️ Units", style=discord.ButtonStyle.secondary, row=1)
-    async def unit_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_type = "Unit"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="⚡ Events", style=discord.ButtonStyle.secondary, row=1)
-    async def event_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_type = "Event"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="🔧 Upgrades", style=discord.ButtonStyle.secondary, row=1)
-    async def upgrade_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_type = "Upgrade"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="👑 Leaders", style=discord.ButtonStyle.secondary, row=1)
-    async def leader_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_type = "Leader"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="🏛️ Bases", style=discord.ButtonStyle.secondary, row=1)
-    async def base_filter(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_type = "Base"
-        self.current_page = 1
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="◀️", style=discord.ButtonStyle.secondary, row=2)
-    async def prev_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-        self.current_page = max(1, self.current_page - 1)
-        await self.update_display(interaction)
-
-    @discord.ui.button(label="▶️", style=discord.ButtonStyle.secondary, row=2)
-    async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            await interaction.response.send_message("Este não é seu catálogo!", ephemeral=True)
-            return
-
-        filtered_cards = await self.get_filtered_cards()
-        total_pages = max(1, math.ceil(len(filtered_cards) / self.cards_per_page))
-        self.current_page = min(total_pages, self.current_page + 1)
-        await self.update_display(interaction)
-
-@bot.command(name="catalogo")
-async def catalogo_cartas(ctx):
-    """Ver o catálogo completo de cartas Star Wars Unlimited"""
-    view = CatalogoView(ctx)
-    await view.update_display()
+        embed.set_footer(text=f"Saldo restante: {new_credits} CG | Use !colecao para ver sua coleção")
+        await ctx.send(embed=embed)
 
 class ColecaoView(View):
     def __init__(self, ctx, target, cards):
         super().__init__(timeout=120)
         self.ctx = ctx
         self.target = target
-        self.cards = cards
+        self.cards = cards # List of (card_id, quantity) tuples
         self.current_page = 1
         self.cards_per_page = 6
         self.total_pages = max(1, math.ceil(len(cards) / self.cards_per_page))
@@ -3677,7 +3119,11 @@ class ColecaoView(View):
         if self.current_filter == "Todas":
             filtered_cards = self.cards
         else:
-            filtered_cards = [card for card in self.cards if card[1] == self.current_filter]
+            filtered_cards = []
+            for card_id, quantity in self.cards:
+                card_data = get_card_by_id(card_id)
+                if card_data and card_data['rarity'] == self.current_filter:
+                    filtered_cards.append((card_id, quantity))
 
         # Recalcular páginas baseado no filtro
         self.total_pages = max(1, math.ceil(len(filtered_cards) / self.cards_per_page))
@@ -3692,11 +3138,12 @@ class ColecaoView(View):
         rarity_counts = {"Common": 0, "Uncommon": 0, "Rare": 0, "Legendary": 0}
         total_cards = 0
 
-        for card in self.cards:
-            rarity = card[1]
-            quantity = card[3]
-            rarity_counts[rarity] += quantity
-            total_cards += quantity
+        for card_id, quantity in self.cards:
+            card_data = get_card_by_id(card_id)
+            if card_data:
+                rarity = card_data['rarity']
+                rarity_counts[rarity] += quantity
+                total_cards += quantity
 
         rarity_emojis = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
         rarity_stats = []
@@ -3726,16 +3173,17 @@ class ColecaoView(View):
         # Adicionar cartas da página atual
         if page_cards:
             cards_text = []
-            for card in page_cards:
-                card_name, rarity, card_type, quantity, cost, power, hp, image_url = card
-                emoji = rarity_emojis[rarity]
-                qty_text = f" (x{quantity})" if quantity > 1 else ""
-                stats_text = f" | {power}⚔️{hp}❤️" if power > 0 or hp > 0 else ""
-                cards_text.append(f"{emoji} **{card_name}**{qty_text} - {cost}⭐{stats_text}")
+            for card_id, quantity in page_cards:
+                card_data = get_card_by_id(card_id)
+                if card_data:
+                    emoji = rarity_emojis[card_data['rarity']]
+                    qty_text = f" (x{quantity})" if quantity > 1 else ""
+                    stats_text = f" | {card_data['power']}⚔️{card_data['hp']}❤️" if card_data['power'] > 0 or card_data['hp'] > 0 else ""
+                    cards_text.append(f"{emoji} **{card_data['name']}**{qty_text} - {card_data['cost']}⭐{stats_text}\n`ID: {card_id}`")
 
             embed.add_field(
                 name="📋 Cartas nesta página:",
-                value="\n".join(cards_text),
+                value="\n\n".join(cards_text),
                 inline=False
             )
         else:
@@ -3745,7 +3193,7 @@ class ColecaoView(View):
                 inline=False
             )
 
-        embed.set_footer(text="Use os botões para navegar | !carta <nome> para ver detalhes")
+        embed.set_footer(text="Use os botões para navegar | !carta <nome ou ID> para ver detalhes")
 
         if interaction:
             await interaction.response.edit_message(embed=embed, view=self)
@@ -3818,68 +3266,85 @@ async def ver_colecao(ctx, member: discord.Member = None):
     """Ver sua coleção de cartas TCG"""
     target = member or ctx.author
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute('''
-            SELECT card_name, card_rarity, card_type, quantity, card_cost, card_power, card_hp, card_image_url
-            FROM tcg_collection
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+        cursor = await tcg_db.execute('''
+            SELECT card_id, quantity FROM tcg_collection
             WHERE user_id = ?
-            ORDER BY
-                CASE card_rarity
-                    WHEN 'Legendary' THEN 1
-                    WHEN 'Rare' THEN 2
-                    WHEN 'Uncommon' THEN 3
-                    WHEN 'Common' THEN 4
-                END,
-                card_name ASC
+            ORDER BY card_id ASC
         ''', (target.id,))
-        cards = await cursor.fetchall()
+        cards_data = await cursor.fetchall()
 
-    if not cards:
+    if not cards_data:
         if target == ctx.author:
             await ctx.send("📦 Sua coleção está vazia. Use `!booster` para comprar seu primeiro booster!")
         else:
             await ctx.send(f"📦 A coleção de {target.name} está vazia.")
         return
 
-    view = ColecaoView(ctx, target, cards)
+    # Ordenar por raridade
+    sorted_cards = []
+    rarity_order = {"Legendary": 1, "Rare": 2, "Uncommon": 3, "Common": 4}
+
+    for card_id, quantity in cards_data:
+        card_data = get_card_by_id(card_id)
+        if card_data:
+            rarity_value = rarity_order.get(card_data['rarity'], 5)
+            sorted_cards.append((rarity_value, card_id, quantity))
+
+    sorted_cards.sort(key=lambda x: (x[0], x[1]))  # Ordenar por raridade e depois por ID
+    final_cards = [(card_id, quantity) for _, card_id, quantity in sorted_cards]
+
+    view = ColecaoView(ctx, target, final_cards)
     await view.update_message()
 
 @bot.command(name="trocar")
-async def trocar_carta(ctx, member: discord.Member, minha_carta: str, *, carta_dele: str):
-    """Propor uma troca de cartas com outro jogador"""
+async def trocar_carta(ctx, member: discord.Member, minha_carta_id: str, *, carta_dele_id: str):
+    """Propor uma troca de cartas usando IDs"""
     if member.id == ctx.author.id:
         await ctx.send("❌ Você não pode trocar cartas consigo mesmo!")
         return
 
-    async with aiosqlite.connect(DB_PATH) as db:
+    # Verificar se os IDs são válidos
+    minha_carta_data = get_card_by_id(minha_carta_id.upper())
+    carta_dele_data = get_card_by_id(carta_dele_id.upper())
+
+    if not minha_carta_data:
+        await ctx.send(f"❌ ID da carta '{minha_carta_id}' não encontrado.")
+        return
+
+    if not carta_dele_data:
+        await ctx.send(f"❌ ID da carta '{carta_dele_id}' não encontrado.")
+        return
+
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
         # Verificar se o usuário tem a carta que quer trocar
-        cursor = await db.execute('''
-            SELECT collection_id, quantity FROM tcg_collection
-            WHERE user_id = ? AND LOWER(card_name) = LOWER(?)
-        ''', (ctx.author.id, minha_carta))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (ctx.author.id, minha_carta_id.upper()))
         sender_card_data_in_collection = await cursor.fetchone()
 
-        if not sender_card_data_in_collection:
-            await ctx.send(f"❌ Você não possui a carta '{minha_carta}' em sua coleção.")
+        if not sender_card_data_in_collection or sender_card_data_in_collection[0] <= 0:
+            await ctx.send(f"❌ Você não possui a carta '{minha_carta_data['name']}' (ID: {minha_carta_id.upper()}) em sua coleção.")
             return
 
         # Verificar se o outro jogador tem a carta desejada
-        cursor = await db.execute('''
-            SELECT collection_id, quantity FROM tcg_collection
-            WHERE user_id = ? AND LOWER(card_name) = LOWER(?)
-        ''', (member.id, carta_dele))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (member.id, carta_dele_id.upper()))
         receiver_card_data_in_collection = await cursor.fetchone()
 
-        if not receiver_card_data_in_collection:
-            await ctx.send(f"❌ {member.name} não possui a carta '{carta_dele}' em sua coleção.")
+        if not receiver_card_data_in_collection or receiver_card_data_in_collection[0] <= 0:
+            await ctx.send(f"❌ {member.name} não possui a carta '{carta_dele_data['name']}' (ID: {carta_dele_id.upper()}) em sua coleção.")
             return
 
         # Criar proposta de troca
-        await db.execute('''
-            INSERT INTO tcg_trades (sender_id, receiver_id, sender_card_name, receiver_card_name)
+        await tcg_db.execute('''
+            INSERT INTO tcg_trades (sender_id, receiver_id, sender_card_id, receiver_card_id)
             VALUES (?, ?, ?, ?)
-        ''', (ctx.author.id, member.id, minha_carta, carta_dele))
-        await db.commit()
+        ''', (ctx.author.id, member.id, minha_carta_id.upper(), carta_dele_id.upper()))
+        await tcg_db.commit()
 
         embed = discord.Embed(
             title="🔄 Proposta de Troca",
@@ -3889,13 +3354,13 @@ async def trocar_carta(ctx, member: discord.Member, minha_carta: str, *, carta_d
 
         embed.add_field(
             name=f"🔄 {ctx.author.name} oferece:",
-            value=f"**{minha_carta}**",
+            value=f"**{minha_carta_data['name']}**\n`ID: {minha_carta_id.upper()}`",
             inline=True
         )
 
         embed.add_field(
             name=f"🔄 {member.name} dá:",
-            value=f"**{carta_dele}**",
+            value=f"**{carta_dele_data['name']}**\n`ID: {carta_dele_id.upper()}`",
             inline=True
         )
 
@@ -3906,10 +3371,10 @@ async def trocar_carta(ctx, member: discord.Member, minha_carta: str, *, carta_d
 @bot.command(name="aceitar_troca")
 async def aceitar_troca(ctx):
     """Aceitar a última proposta de troca recebida"""
-    async with aiosqlite.connect(DB_PATH) as db:
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
         # Buscar troca pendente mais recente
-        cursor = await db.execute('''
-            SELECT trade_id, sender_id, sender_card_name, receiver_card_name
+        cursor = await tcg_db.execute('''
+            SELECT trade_id, sender_id, sender_card_id, receiver_card_id
             FROM tcg_trades
             WHERE receiver_id = ? AND status = 'pending'
             ORDER BY created_at DESC LIMIT 1
@@ -3920,109 +3385,94 @@ async def aceitar_troca(ctx):
             await ctx.send("❌ Você não tem nenhuma proposta de troca pendente.")
             return
 
-        trade_id, sender_id, sender_card, receiver_card = trade
+        trade_id, sender_id, sender_card_id, receiver_card_id = trade
 
         # Verificar se ambos ainda têm as cartas
-        cursor = await db.execute('''
-            SELECT collection_id, quantity FROM tcg_collection
-            WHERE user_id = ? AND card_name = ?
-        ''', (sender_id, sender_card))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (sender_id, sender_card_id))
         sender_card_data = await cursor.fetchone()
 
-        cursor = await db.execute('''
-            SELECT collection_id, quantity FROM tcg_collection
-            WHERE user_id = ? AND card_name = ?
-        ''', (ctx.author.id, receiver_card))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (ctx.author.id, receiver_card_id))
         receiver_card_data = await cursor.fetchone()
 
-        if not sender_card_data or not receiver_card_data:
+        if not sender_card_data or sender_card_data[0] <= 0 or not receiver_card_data or receiver_card_data[0] <= 0:
             await ctx.send("❌ Uma das cartas não está mais disponível. A troca foi cancelada.")
-            await db.execute("UPDATE tcg_trades SET status = 'cancelled' WHERE trade_id = ?", (trade_id,))
-            await db.commit()
+            await tcg_db.execute("UPDATE tcg_trades SET status = 'cancelled' WHERE trade_id = ?", (trade_id,))
+            await tcg_db.commit()
             return
-
-        sender_collection_id, sender_qty = sender_card_data
-        receiver_collection_id, receiver_qty = receiver_card_data
 
         # Realizar a troca
         # Remover carta do remetente
-        if sender_qty > 1:
-            await db.execute('''
+        if sender_card_data[0] > 1:
+            await tcg_db.execute('''
                 UPDATE tcg_collection SET quantity = quantity - 1
-                WHERE collection_id = ?
-            ''', (sender_collection_id,))
+                WHERE user_id = ? AND card_id = ?
+            ''', (sender_id, sender_card_id))
         else:
-            await db.execute('''
-                DELETE FROM tcg_collection WHERE collection_id = ?
-            ''', (sender_collection_id,))
+            await tcg_db.execute('''
+                DELETE FROM tcg_collection WHERE user_id = ? AND card_id = ?
+            ''', (sender_id, sender_card_id))
 
         # Remover carta do receptor
-        if receiver_qty > 1:
-            await db.execute('''
+        if receiver_card_data[0] > 1:
+            await tcg_db.execute('''
                 UPDATE tcg_collection SET quantity = quantity - 1
-                WHERE collection_id = ?
-            ''', (receiver_collection_id,))
+                WHERE user_id = ? AND card_id = ?
+            ''', (ctx.author.id, receiver_card_id))
         else:
-            await db.execute('''
-                DELETE FROM tcg_collection WHERE collection_id = ?
-            ''', (receiver_collection_id,))
+            await tcg_db.execute('''
+                DELETE FROM tcg_collection WHERE user_id = ? AND card_id = ?
+            ''', (ctx.author.id, receiver_card_id))
 
         # Adicionar carta do remetente ao receptor
-        cursor = await db.execute('''
-            SELECT collection_id FROM tcg_collection
-            WHERE user_id = ? AND card_name = ?
-        ''', (ctx.author.id, sender_card))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (ctx.author.id, sender_card_id))
         existing_sender_card_for_receiver = await cursor.fetchone()
 
         if existing_sender_card_for_receiver:
-            await db.execute('''
+            await tcg_db.execute('''
                 UPDATE tcg_collection SET quantity = quantity + 1
-                WHERE collection_id = ?
-            ''', (existing_sender_card_for_receiver[0],))
+                WHERE user_id = ? AND card_id = ?
+            ''', (ctx.author.id, sender_card_id))
         else:
-            # Buscar dados da carta para adicionar
-            card_found = False
-            for card_id, card_data in TCG_CARDS_DATABASE.items():
-                if card_data['name'] == sender_card:
-                    await db.execute('''
-                        INSERT INTO tcg_collection (user_id, card_id, card_name, card_rarity, card_set, card_type, card_cost, card_power, card_hp, card_image_url, quantity)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-                    ''', (ctx.author.id, card_id, card_data['name'], card_data['rarity'], card_data['set'],
-                          card_data['type'], card_data['cost'], card_data['power'], card_data['hp'], card_data.get('image_url', '')))
-                    card_found = True
-                    break
+            await tcg_db.execute('''
+                INSERT INTO tcg_collection (user_id, card_id, quantity)
+                VALUES (?, ?, 1)
+            ''', (ctx.author.id, sender_card_id))
 
         # Adicionar carta do receptor ao remetente
-        cursor = await db.execute('''
-            SELECT collection_id FROM tcg_collection
-            WHERE user_id = ? AND card_name = ?
-        ''', (sender_id, receiver_card))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (sender_id, receiver_card_id))
         existing_receiver_card_for_sender = await cursor.fetchone()
 
         if existing_receiver_card_for_sender:
-            await db.execute('''
+            await tcg_db.execute('''
                 UPDATE tcg_collection SET quantity = quantity + 1
-                WHERE collection_id = ?
-            ''', (existing_receiver_card_for_sender[0],))
+                WHERE user_id = ? AND card_id = ?
+            ''', (sender_id, receiver_card_id))
         else:
-            # Buscar dados da carta para adicionar
-            card_found = False
-            for card_id, card_data in TCG_CARDS_DATABASE.items():
-                if card_data['name'] == receiver_card:
-                    await db.execute('''
-                        INSERT INTO tcg_collection (user_id, card_id, card_name, card_rarity, card_set, card_type, card_cost, card_power, card_hp, card_image_url, quantity)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-                    ''', (sender_id, card_id, card_data['name'], card_data['rarity'], card_data['set'],
-                          card_data['type'], card_data['cost'], card_data['power'], card_data['hp'], card_data.get('image_url', '')))
-                    card_found = True
-                    break
+            await tcg_db.execute('''
+                INSERT INTO tcg_collection (user_id, card_id, quantity)
+                VALUES (?, ?, 1)
+            ''', (sender_id, receiver_card_id))
 
         # Marcar troca como concluída
-        await db.execute("UPDATE tcg_trades SET status = 'completed' WHERE trade_id = ?", (trade_id,))
-        await db.commit()
+        await tcg_db.execute("UPDATE tcg_trades SET status = 'completed' WHERE trade_id = ?", (trade_id,))
+        await tcg_db.commit()
 
         # Notificar ambos os jogadores
         sender_user = await bot.fetch_user(sender_id)
+        sender_card_data = get_card_by_id(sender_card_id)
+        receiver_card_data = get_card_by_id(receiver_card_id)
 
         embed = discord.Embed(
             title="✅ Troca Realizada!",
@@ -4032,13 +3482,13 @@ async def aceitar_troca(ctx):
 
         embed.add_field(
             name=f"🔄 {sender_user.name} recebeu:",
-            value=f"**{receiver_card}**",
+            value=f"**{receiver_card_data['name']}**\n`ID: {receiver_card_id}`",
             inline=True
         )
 
         embed.add_field(
             name=f"🔄 {ctx.author.name} recebeu:",
-            value=f"**{sender_card}**",
+            value=f"**{sender_card_data['name']}**\n`ID: {sender_card_id}`",
             inline=True
         )
 
@@ -4047,9 +3497,9 @@ async def aceitar_troca(ctx):
 @bot.command(name="rejeitar_troca")
 async def rejeitar_troca(ctx):
     """Rejeitar a última proposta de troca recebida"""
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute('''
-            SELECT trade_id, sender_id, sender_card_name, receiver_card_name
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+        cursor = await tcg_db.execute('''
+            SELECT trade_id, sender_id, sender_card_id, receiver_card_id
             FROM tcg_trades
             WHERE receiver_id = ? AND status = 'pending'
             ORDER BY created_at DESC LIMIT 1
@@ -4060,255 +3510,74 @@ async def rejeitar_troca(ctx):
             await ctx.send("❌ Você não tem nenhuma proposta de troca pendente.")
             return
 
-        trade_id, sender_id, sender_card, receiver_card = trade
+        trade_id, sender_id, sender_card_id, receiver_card_id = trade
 
-        await db.execute("UPDATE tcg_trades SET status = 'rejected' WHERE trade_id = ?", (trade_id,))
-        await db.commit()
+        await tcg_db.execute("UPDATE tcg_trades SET status = 'rejected' WHERE trade_id = ?", (trade_id,))
+        await tcg_db.commit()
 
         sender_user = await bot.fetch_user(sender_id)
-        await ctx.send(f"❌ Você rejeitou a proposta de troca de {sender_user.name} ({sender_card} por {receiver_card}).")
+        sender_card_data = get_card_by_id(sender_card_id)
+        receiver_card_data = get_card_by_id(receiver_card_id)
 
-@bot.command(name="carta")
-async def ver_carta(ctx, *, card_name: str):
-    """Ver detalhes e imagem de uma carta específica"""
-    # Buscar dados da carta no sistema TCG
-    card_data = None
-    found_card_id = None
-
-    # Buscar por nome exato primeiro
-    for card_id, data in TCG_CARDS_DATABASE.items():
-        if data['name'].lower() == card_name.lower():
-            card_data = data
-            found_card_id = card_id
-            break
-
-    # Se não encontrou exato, buscar por ID
-    if not card_data and card_name.upper() in TCG_CARDS_DATABASE:
-        card_data = TCG_CARDS_DATABASE[card_name.upper()]
-        found_card_id = card_name.upper()
-
-    if not card_data:
-        # Buscar carta similar se não encontrou exata
-        possible_matches = []
-        search_term = card_name.lower()
-
-        for card_id, data in TCG_CARDS_DATABASE.items():
-            if search_term in data['name'].lower():
-                possible_matches.append(f"{data['name']} (ID: {card_id})")
-
-        if possible_matches:
-            matches_text = "\n".join(possible_matches[:5])
-            await ctx.send(f"❌ Carta '{card_name}' não encontrada. Cartas similares:\n```{matches_text}```")
-        else:
-            await ctx.send(f"❌ Carta '{card_name}' não encontrada no sistema.")
-        return
-
-    # Verificar se o usuário possui esta carta na coleção
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute('''
-            SELECT quantity FROM tcg_collection
-            WHERE user_id = ? AND LOWER(card_name) = LOWER(?)
-        ''', (ctx.author.id, card_data['name']))
-        collection_data = await cursor.fetchone()
-
-    owned_quantity = collection_data[0] if collection_data else 0
-
-    rarity_colors = {
-        "Common": 0x808080,     # Cinza
-        "Uncommon": 0x00ff00,   # Verde
-        "Rare": 0x0099ff,       # Azul
-        "Legendary": 0xff6600   # Laranja
-    }
-
-    rarity_emoji = {
-        "Common": "⚪",
-        "Uncommon": "🟢",
-        "Rare": "🔵",
-        "Legendary": "🟠"
-    }
-
-    type_emoji = {
-        "Unit": "⚔️",
-        "Event": "⚡",
-        "Upgrade": "🔧",
-        "Base": "🏛️",
-        "Leader": "👑"
-    }
-
-    embed = discord.Embed(
-        title=f"{rarity_emoji[card_data['rarity']]} {card_data['name']}",
-        color=rarity_colors[card_data['rarity']]
-    )
-
-    # Informações básicas
-    embed.add_field(
-        name="📋 Informações Básicas",
-        value=f"**ID:** {found_card_id}\n**Raridade:** {card_data['rarity']}\n**Tipo:** {type_emoji.get(card_data['type'], '📄')} {card_data['type']}\n**Set:** {card_data['set']}\n**Variante:** {card_data['variant']}",
-        inline=True
-    )
-
-    # Stats da carta
-    stats_text = f"**Custo:** {card_data['cost']}⭐"
-    if card_data['power'] > 0 or card_data['hp'] > 0:
-        stats_text += f"\n**Poder:** {card_data['power']}⚔️\n**HP:** {card_data['hp']}❤️"
-
-    embed.add_field(
-        name="⚡ Estatísticas",
-        value=stats_text,
-        inline=True
-    )
-
-    # Status na coleção
-    if owned_quantity > 0:
-        collection_status = f"✅ **Você possui:** {owned_quantity}x"
-    else:
-        collection_status = "❌ **Você não possui esta carta**"
-
-    embed.add_field(
-        name="📊 Sua Coleção",
-        value=collection_status,
-        inline=True
-    )
-
-    # Traits
-    if card_data.get('traits'):
-        embed.add_field(
-            name="🏷️ Traits",
-            value=" • ".join(card_data['traits']),
-            inline=False
-        )
-
-    # Descrição da carta
-    if card_data.get('description'):
-        description = card_data['description']
-        if len(description) > 1024:
-            description = description[:1020] + "..."
-        embed.add_field(
-            name="📜 Descrição",
-            value=description,
-            inline=False
-        )
-
-    # Definir imagem da carta
-    if card_data.get('image_url'):
-        embed.set_image(url=card_data['image_url'])
-
-    await ctx.send(embed=embed)
-
-@bot.command(name="minhas_trocas")
-async def minhas_trocas(ctx):
-    """Ver suas propostas de troca pendentes"""
-    async with aiosqlite.connect(DB_PATH) as db:
-        # Trocas enviadas
-        cursor = await db.execute('''
-            SELECT receiver_id, sender_card_name, receiver_card_name, created_at
-            FROM tcg_trades
-            WHERE sender_id = ? AND status = 'pending'
-            ORDER BY created_at DESC
-        ''', (ctx.author.id,))
-        sent_trades = await cursor.fetchall()
-
-        # Trocas recebidas
-        cursor = await db.execute('''
-            SELECT sender_id, sender_card_name, receiver_card_name, created_at
-            FROM tcg_trades
-            WHERE receiver_id = ? AND status = 'pending'
-            ORDER BY created_at DESC
-        ''', (ctx.author.id,))
-        received_trades = await cursor.fetchall()
-
-    if not sent_trades and not received_trades:
-        await ctx.send("📭 Você não tem propostas de troca pendentes.")
-        return
-
-    embed = discord.Embed(
-        title="🔄 Suas Propostas de Troca",
-        color=0x00ff00
-    )
-
-    if sent_trades:
-        sent_text = []
-        for receiver_id, sender_card, receiver_card, created_at in sent_trades:
-            try:
-                receiver = await bot.fetch_user(receiver_id)
-                sent_text.append(f"Para {receiver.name}: **{sender_card}** por **{receiver_card}**")
-            except:
-                sent_text.append(f"Para usuário desconhecido: **{sender_card}** por **{receiver_card}**")
-
-        embed.add_field(
-            name="📤 Enviadas (aguardando resposta)",
-            value="\n".join(sent_text[:5]),
-            inline=False
-        )
-
-    if received_trades:
-        received_text = []
-        for sender_id, sender_card, receiver_card, created_at in received_trades:
-            try:
-                sender = await bot.fetch_user(sender_id)
-                received_text.append(f"De {sender.name}: **{sender_card}** por **{receiver_card}**")
-            except:
-                received_text.append(f"De usuário desconhecido: **{sender_card}** por **{receiver_card}**")
-
-        embed.add_field(
-            name="📥 Recebidas (use !aceitar_troca ou !rejeitar_troca)",
-            value="\n".join(received_text[:5]),
-            inline=False
-        )
-
-    await ctx.send(embed=embed)
+        await ctx.send(f"❌ Você rejeitou a proposta de troca de {sender_user.name} ({sender_card_data['name']} por {receiver_card_data['name']}).")
 
 @bot.command(name="vender_carta")
-async def vender_carta(ctx, price: int, *, card_name: str):
-    """Colocar uma carta à venda para outros jogadores por CG"""
+async def vender_carta(ctx, price: int, *, card_id: str):
+    """Colocar uma carta à venda para outros jogadores por CG usando ID"""
     if price <= 0:
         await ctx.send("❌ O preço deve ser maior que zero.")
         return
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        # Verificar se o usuário tem a carta
-        cursor = await db.execute('''
-            SELECT collection_id, quantity, card_rarity FROM tcg_collection
-            WHERE user_id = ? AND LOWER(card_name) = LOWER(?)
-        ''', (ctx.author.id, card_name))
-        card_data_in_collection = await cursor.fetchone()
+    # Verificar se o ID da carta é válido
+    card_data = get_card_by_id(card_id.upper())
+    if not card_data:
+        await ctx.send(f"❌ ID da carta '{card_id}' não encontrado.")
+        return
 
-        if not card_data_in_collection:
-            await ctx.send(f"❌ Você não possui a carta '{card_name}' em sua coleção.")
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+        # Verificar se o usuário tem a carta
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (ctx.author.id, card_id.upper()))
+        collection_data = await cursor.fetchone()
+
+        if not collection_data or collection_data[0] <= 0:
+            await ctx.send(f"❌ Você não possui a carta '{card_data['name']}' (ID: {card_id.upper()}) em sua coleção.")
             return
 
-        collection_id, quantity, card_rarity = card_data_in_collection
+        quantity = collection_data[0]
 
         # Remover uma carta da coleção
         if quantity > 1:
-            await db.execute('''
+            await tcg_db.execute('''
                 UPDATE tcg_collection SET quantity = quantity - 1
-                WHERE collection_id = ?
-            ''', (collection_id,))
+                WHERE user_id = ? AND card_id = ?
+            ''', (ctx.author.id, card_id.upper()))
         else:
-            await db.execute('''
-                DELETE FROM tcg_collection WHERE collection_id = ?
-            ''', (collection_id,))
+            await tcg_db.execute('''
+                DELETE FROM tcg_collection WHERE user_id = ? AND card_id = ?
+            ''', (ctx.author.id, card_id.upper()))
 
         # Adicionar à lista de vendas
-        await db.execute('''
-            INSERT INTO tcg_sales (seller_id, card_name, card_rarity, price_cg)
-            VALUES (?, ?, ?, ?)
-        ''', (ctx.author.id, card_name, card_rarity, price))
+        await tcg_db.execute('''
+            INSERT INTO tcg_sales (seller_id, card_id, price_cg)
+            VALUES (?, ?, ?)
+        ''', (ctx.author.id, card_id.upper(), price))
 
-        await db.commit()
+        await tcg_db.commit()
 
         rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
 
         embed = discord.Embed(
             title="💰 Carta Colocada à Venda!",
-            description=f"{rarity_emoji.get(card_rarity, '❓')} **{card_name}** foi listada por **{price} CG**",
+            description=f"{rarity_emoji.get(card_data['rarity'], '❓')} **{card_data['name']}** foi listada por **{price} CG**",
             color=0x00ff00
         )
 
         embed.add_field(
             name="📊 Detalhes",
-            value=f"**Raridade:** {card_rarity}\n**Vendedor:** {ctx.author.name}",
+            value=f"**ID:** {card_id.upper()}\n**Raridade:** {card_data['rarity']}\n**Vendedor:** {ctx.author.name}",
             inline=False
         )
 
@@ -4331,35 +3600,49 @@ class MercadoCartasView(View):
         items_per_page = 6
         offset = (page - 1) * items_per_page
 
-        query = """
-            SELECT sale_id, seller_id, card_name, card_rarity, price_cg, created_at
-            FROM tcg_sales
-            WHERE status = 'available'
-            {}
-            ORDER BY created_at DESC
-            LIMIT ? OFFSET ?
-        """
-        count_query = "SELECT COUNT(*) FROM tcg_sales WHERE status = 'available' {}"
-        where_clause = ""
-        params = []
+        async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+            if self.current_rarity.lower() == "todas":
+                cursor = await tcg_db.execute("""
+                    SELECT sale_id, seller_id, card_id, price_cg, created_at
+                    FROM tcg_sales
+                    WHERE status = 'available'
+                    ORDER BY created_at DESC
+                    LIMIT ? OFFSET ?
+                """, (items_per_page, offset))
+                sales = await cursor.fetchall()
 
-        if self.current_rarity.lower() != "todas":
-            where_clause = "AND LOWER(card_rarity) = ?"
-            params.append(self.current_rarity.lower())
+                # Contar total
+                cursor = await tcg_db.execute("SELECT COUNT(*) FROM tcg_sales WHERE status = 'available'")
+                total_items = (await cursor.fetchone())[0]
+            else:
+                # Buscar IDs de cartas da raridade específica
+                matching_card_ids = []
+                for card_id in get_all_card_ids():
+                    card_data = get_card_by_id(card_id)
+                    if card_data and card_data['rarity'].lower() == self.current_rarity.lower():
+                        matching_card_ids.append(card_id)
 
-        async with aiosqlite.connect(DB_PATH) as db:
-            # Contar total de cartas
-            cursor = await db.execute(count_query.format(where_clause), params)
-            total_items = (await cursor.fetchone())[0]
-            total_pages = max(1, math.ceil(total_items / items_per_page))
+                if matching_card_ids:
+                    placeholders = ','.join('?' * len(matching_card_ids))
+                    cursor = await tcg_db.execute(f"""
+                        SELECT sale_id, seller_id, card_id, price_cg, created_at
+                        FROM tcg_sales
+                        WHERE status = 'available' AND card_id IN ({placeholders})
+                        ORDER BY created_at DESC
+                        LIMIT ? OFFSET ?
+                    """, matching_card_ids + [items_per_page, offset])
+                    sales = await cursor.fetchall()
 
-            # Ajustar página se inválida
-            self.page = max(1, min(page, total_pages))
-            offset = (self.page - 1) * items_per_page
+                    cursor = await tcg_db.execute(f"SELECT COUNT(*) FROM tcg_sales WHERE status = 'available' AND card_id IN ({placeholders})", matching_card_ids)
+                    total_items = (await cursor.fetchone())[0]
+                else:
+                    sales = []
+                    total_items = 0
 
-            # Obter cartas
-            cursor = await db.execute(query.format(where_clause), params + [items_per_page, offset])
-            sales = await cursor.fetchall()
+        total_pages = max(1, math.ceil(total_items / items_per_page))
+
+        # Ajustar página se inválida
+        self.page = max(1, min(page, total_pages))
 
         embed = discord.Embed(
             title=f"🛒 Mercado de Cartas - {self.current_rarity.capitalize()}",
@@ -4372,23 +3655,25 @@ class MercadoCartasView(View):
         else:
             rarity_emoji = {"common": "⚪", "uncommon": "🟢", "rare": "🔵", "legendary": "🟠"}
 
-            for sale_id, seller_id, card_name, card_rarity, price_cg, created_at in sales:
+            for sale_id, seller_id, card_id, price_cg, created_at in sales:
                 try:
                     seller = await bot.fetch_user(seller_id)
                     seller_name = seller.name
                 except:
                     seller_name = "Usuário desconhecido"
 
-                emoji = rarity_emoji.get(card_rarity.lower(), "❓")
-                status = "🟢 Disponível"
+                card_data = get_card_by_id(card_id)
+                if card_data:
+                    emoji = rarity_emoji.get(card_data['rarity'].lower(), "❓")
+                    status = "🟢 Disponível"
 
-                embed.add_field(
-                    name=f"{status} {emoji} {card_name} - {price_cg} CG",
-                    value=f"Vendedor: {seller_name} | Raridade: {card_rarity} | ID: {sale_id}",
-                    inline=False
-                )
+                    embed.add_field(
+                        name=f"{status} {emoji} {card_data['name']} - {price_cg} CG",
+                        value=f"**ID:** {card_id} | **Vendedor:** {seller_name} | **Raridade:** {card_data['rarity']}\n**Sale ID:** {sale_id}",
+                        inline=False
+                    )
 
-        embed.set_footer(text="Use !comprar_carta <ID> para comprar")
+        embed.set_footer(text="Use !comprar_carta <Sale ID> para comprar")
 
         if interaction:
             await interaction.response.edit_message(embed=embed, view=self)
@@ -4445,18 +3730,26 @@ class MercadoCartasView(View):
 
         # Calcular total de páginas
         items_per_page = 6
-        query = "SELECT COUNT(*) FROM tcg_sales WHERE status = 'available' {}"
-        where_clause = ""
-        params = []
 
-        if self.current_rarity.lower() != "todas":
-            where_clause = "AND LOWER(card_rarity) = ?"
-            params.append(self.current_rarity.lower())
+        async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+            if self.current_rarity.lower() == "todas":
+                cursor = await tcg_db.execute("SELECT COUNT(*) FROM tcg_sales WHERE status = 'available'")
+                total_items = (await cursor.fetchone())[0]
+            else:
+                matching_card_ids = []
+                for card_id in get_all_card_ids():
+                    card_data = get_card_by_id(card_id)
+                    if card_data and card_data['rarity'].lower() == self.current_rarity.lower():
+                        matching_card_ids.append(card_id)
 
-        async with aiosqlite.connect(DB_PATH) as db:
-            cursor = await db.execute(query.format(where_clause), params)
-            total_items = (await cursor.fetchone())[0]
-            total_pages = max(1, math.ceil(total_items / items_per_page))
+                if matching_card_ids:
+                    placeholders = ','.join('?' * len(matching_card_ids))
+                    cursor = await tcg_db.execute(f"SELECT COUNT(*) FROM tcg_sales WHERE status = 'available' AND card_id IN ({placeholders})", matching_card_ids)
+                    total_items = (await cursor.fetchone())[0]
+                else:
+                    total_items = 0
+
+        total_pages = max(1, math.ceil(total_items / items_per_page))
 
         await self.update_message(interaction, self.current_rarity, min(total_pages, self.page + 1))
 
@@ -4469,10 +3762,10 @@ async def mercado_cartas(ctx):
 @bot.command(name="comprar_carta")
 async def comprar_carta(ctx, sale_id: int):
     """Comprar uma carta de outro jogador"""
-    async with aiosqlite.connect(DB_PATH) as db:
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
         # Buscar venda
-        cursor = await db.execute('''
-            SELECT seller_id, card_name, card_rarity, price_cg
+        cursor = await tcg_db.execute('''
+            SELECT seller_id, card_id, price_cg
             FROM tcg_sales
             WHERE sale_id = ? AND status = 'available'
         ''', (sale_id,))
@@ -4482,90 +3775,79 @@ async def comprar_carta(ctx, sale_id: int):
             await ctx.send("❌ Venda não encontrada ou já finalizada.")
             return
 
-        seller_id, card_name, card_rarity, price_cg = sale_data
+        seller_id, card_id, price_cg = sale_data
 
         if seller_id == ctx.author.id:
             await ctx.send("❌ Você não pode comprar sua própria carta!")
             return
 
-        # Verificar créditos do comprador
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (ctx.author.id,))
-        buyer_data = await cursor.fetchone()
-        buyer_credits = buyer_data[0] if buyer_data else 0
-
+        # Verificar créditos do comprador usando função unificada
+        buyer_credits = await get_user_credits(ctx.author.id)
         if buyer_credits < price_cg:
             await ctx.send(f"❌ Você não tem créditos suficientes! Precisa de {price_cg} CG, você tem {buyer_credits} CG.")
             return
 
         # Realizar transação
         # Remover créditos do comprador
-        new_buyer_credits = buyer_credits - price_cg
-        await db.execute("UPDATE users SET credits = ? WHERE user_id = ?", (new_buyer_credits, ctx.author.id))
+        success = await remove_credits_from_user(ctx.author.id, price_cg)
+        if not success:
+            await ctx.send("❌ Erro ao processar pagamento.")
+            return
 
         # Adicionar créditos ao vendedor
-        cursor = await db.execute("SELECT credits FROM users WHERE user_id = ?", (seller_id,))
-        seller_data = await cursor.fetchone()
-        seller_credits = seller_data[0] if seller_data else 0
-        new_seller_credits = seller_credits + price_cg
-        await db.execute('''
-            INSERT INTO users (user_id, credits) VALUES (?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET credits = ?
-        ''', (seller_id, new_seller_credits, new_seller_credits))
+        await add_credits_to_user(seller_id, price_cg)
 
         # Adicionar carta ao comprador
-        cursor = await db.execute('''
-            SELECT collection_id FROM tcg_collection
-            WHERE user_id = ? AND card_name = ?
-        ''', (ctx.author.id, card_name))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (ctx.author.id, card_id))
         existing_card = await cursor.fetchone()
 
         if existing_card:
-            await db.execute('''
+            await tcg_db.execute('''
                 UPDATE tcg_collection SET quantity = quantity + 1
-                WHERE collection_id = ?
-            ''', (existing_card[0],))
+                WHERE user_id = ? AND card_id = ?
+            ''', (ctx.author.id, card_id))
         else:
-            # Buscar dados da carta para adicionar
-            card_found = False
-            for card_id, card_data in TCG_CARDS_DATABASE.items():
-                if card_data['name'] == card_name:
-                    await db.execute('''
-                        INSERT INTO tcg_collection (user_id, card_id, card_name, card_rarity, card_set, card_type, card_cost, card_power, card_hp, card_image_url, quantity)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-                    ''', (ctx.author.id, card_id, card_data['name'], card_data['rarity'], card_data['set'],
-                          card_data['type'], card_data['cost'], card_data['power'], card_data['hp'], card_data.get('image_url', '')))
-                    card_found = True
-                    break
+            await tcg_db.execute('''
+                INSERT INTO tcg_collection (user_id, card_id, quantity)
+                VALUES (?, ?, 1)
+            ''', (ctx.author.id, card_id))
 
         # Marcar venda como concluída
-        await db.execute("UPDATE tcg_sales SET status = 'sold' WHERE sale_id = ?", (sale_id,))
+        await tcg_db.execute("UPDATE tcg_sales SET status = 'sold' WHERE sale_id = ?", (sale_id,))
 
-        await db.commit()
+        await tcg_db.commit()
 
-        # Notificar comprador
-        rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
-        seller_user = await bot.fetch_user(seller_id)
+    # Obter novo saldo
+    new_buyer_credits = await get_user_credits(ctx.author.id)
 
-        embed = discord.Embed(
-            title="✅ Compra Realizada!",
-            description=f"Você comprou {rarity_emoji.get(card_rarity, '❓')} **{card_name}** por **{price_cg} CG**",
-            color=0x00ff00
-        )
+    # Notificar comprador
+    card_data = get_card_by_id(card_id)
+    rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
+    seller_user = await bot.fetch_user(seller_id)
 
-        embed.add_field(
-            name="💰 Transação",
-            value=f"**Vendedor:** {seller_user.name if hasattr(seller_user, 'name') else 'Desconhecido'}\n**Seu novo saldo:** {new_buyer_credits} CG",
-            inline=False
-        )
+    embed = discord.Embed(
+        title="✅ Compra Realizada!",
+        description=f"Você comprou {rarity_emoji.get(card_data['rarity'], '❓')} **{card_data['name']}** por **{price_cg} CG**",
+        color=0x00ff00
+    )
 
-        await ctx.send(embed=embed)
+    embed.add_field(
+        name="💰 Transação",
+        value=f"**ID da Carta:** {card_id}\n**Vendedor:** {seller_user.name if hasattr(seller_user, 'name') else 'Desconhecido'}\n**Seu novo saldo:** {new_buyer_credits} CG",
+        inline=False
+    )
+
+    await ctx.send(embed=embed)
 
 @bot.command(name="minhas_vendas")
 async def minhas_vendas(ctx):
     """Ver suas cartas à venda"""
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute('''
-            SELECT sale_id, card_name, card_rarity, price_cg, created_at
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+        cursor = await tcg_db.execute('''
+            SELECT sale_id, card_id, price_cg, created_at
             FROM tcg_sales
             WHERE seller_id = ? AND status = 'available'
             ORDER BY created_at DESC
@@ -4584,27 +3866,29 @@ async def minhas_vendas(ctx):
     )
 
     sales_text = []
-    for sale_id, card_name, card_rarity, price_cg, created_at in sales:
-        emoji = rarity_emoji.get(card_rarity, '❓')
-        sales_text.append(f"**ID {sale_id}**: {emoji} **{card_name}** - {price_cg} CG")
+    for sale_id, card_id, price_cg, created_at in sales:
+        card_data = get_card_by_id(card_id)
+        if card_data:
+            emoji = rarity_emoji.get(card_data['rarity'], '❓')
+            sales_text.append(f"**Sale ID {sale_id}**: {emoji} **{card_data['name']}** - {price_cg} CG\n`Card ID: {card_id}`")
 
     embed.add_field(
         name="🛒 Suas Listagens",
-        value='\n'.join(sales_text) if sales_text else "Nenhuma carta à venda",
+        value='\n\n'.join(sales_text) if sales_text else "Nenhuma carta à venda",
         inline=False
     )
 
-    embed.set_footer(text="Use !cancelar_venda <ID> para remover uma listagem")
+    embed.set_footer(text="Use !cancelar_venda <Sale ID> para remover uma listagem")
 
     await ctx.send(embed=embed)
 
 @bot.command(name="cancelar_venda")
 async def cancelar_venda(ctx, sale_id: int):
     """Cancelar uma venda e devolver a carta"""
-    async with aiosqlite.connect(DB_PATH) as db:
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
         # Verificar se a venda existe e pertence ao usuário
-        cursor = await db.execute('''
-            SELECT card_name, card_rarity FROM tcg_sales
+        cursor = await tcg_db.execute('''
+            SELECT card_id FROM tcg_sales
             WHERE sale_id = ? AND seller_id = ? AND status = 'available'
         ''', (sale_id, ctx.author.id))
         sale_data = await cursor.fetchone()
@@ -4613,177 +3897,102 @@ async def cancelar_venda(ctx, sale_id: int):
             await ctx.send("❌ Venda não encontrada ou você não é o dono desta listagem.")
             return
 
-        card_name, card_rarity = sale_data
+        card_id = sale_data[0]
 
         # Devolver carta ao jogador
-        cursor = await db.execute('''
-            SELECT collection_id FROM tcg_collection
-            WHERE user_id = ? AND card_name = ?
-        ''', (ctx.author.id, card_name))
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (ctx.author.id, card_id))
         existing_card = await cursor.fetchone()
 
         if existing_card:
-            await db.execute('''
+            await tcg_db.execute('''
                 UPDATE tcg_collection SET quantity = quantity + 1
-                WHERE collection_id = ?
-            ''', (existing_card[0],))
+                WHERE user_id = ? AND card_id = ?
+            ''', (ctx.author.id, card_id))
         else:
-            # Buscar dados da carta para re-adicionar
-            card_found = False
-            for card_id, card_data in TCG_CARDS_DATABASE.items():
-                if card_data['name'] == card_name:
-                    await db.execute('''
-                        INSERT INTO tcg_collection (user_id, card_id, card_name, card_rarity, card_set, card_type, card_cost, card_power, card_hp, card_image_url, quantity)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-                    ''', (ctx.author.id, card_id, card_data['name'], card_data['rarity'], card_data['set'],
-                          card_data['type'], card_data['cost'], card_data['power'], card_data['hp'], card_data.get('image_url', '')))
-                    card_found = True
-                    break
+            await tcg_db.execute('''
+                INSERT INTO tcg_collection (user_id, card_id, quantity)
+                VALUES (?, ?, 1)
+            ''', (ctx.author.id, card_id))
 
         # Remover venda
-        await db.execute("DELETE FROM tcg_sales WHERE sale_id = ?", (sale_id,))
+        await tcg_db.execute("DELETE FROM tcg_sales WHERE sale_id = ?", (sale_id,))
 
-        await db.commit()
+        await tcg_db.commit()
 
-        rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
+    card_data = get_card_by_id(card_id)
+    rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
 
-        await ctx.send(f"✅ Venda cancelada! {rarity_emoji.get(card_rarity, '❓')} **{card_name}** foi devolvida à sua coleção.")
+    await ctx.send(f"✅ Venda cancelada! {rarity_emoji.get(card_data['rarity'], '❓')} **{card_data['name']}** (ID: {card_id}) foi devolvida à sua coleção.")
 
-# ==========================
-# COMANDOS STAFF PARA MATERIAIS
-# ==========================
+@bot.command(name="minhas_trocas")
+async def minhas_trocas(ctx):
+    """Ver suas propostas de troca pendentes"""
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+        # Trocas enviadas
+        cursor = await tcg_db.execute('''
+            SELECT receiver_id, sender_card_id, receiver_card_id, created_at
+            FROM tcg_trades
+            WHERE sender_id = ? AND status = 'pending'
+            ORDER BY created_at DESC
+        ''', (ctx.author.id,))
+        sent_trades = await cursor.fetchall()
 
-@bot.command(name="addsucata")
-@is_admin()
-async def add_sucata(ctx, member: discord.Member, quantidade: int):
-    if quantidade <= 0:
-        await ctx.send("❌ Quantidade deve ser maior que zero.")
+        # Trocas recebidas
+        cursor = await tcg_db.execute('''
+            SELECT sender_id, sender_card_id, receiver_card_id, created_at
+            FROM tcg_trades
+            WHERE receiver_id = ? AND status = 'pending'
+            ORDER BY created_at DESC
+        ''', (ctx.author.id,))
+        received_trades = await cursor.fetchall()
+
+    if not sent_trades and not received_trades:
+        await ctx.send("📭 Você não tem propostas de troca pendentes.")
         return
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute('''
-            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita)
-            VALUES (?, ?, 0, 0)
-            ON CONFLICT(user_id) DO UPDATE SET sucatas = sucatas + ?
-        ''', (member.id, quantidade, quantidade))
-        await db.commit()
+    embed = discord.Embed(
+        title="🔄 Suas Propostas de Troca",
+        color=0x00ff00
+    )
 
-        # Buscar total atual
-        cursor = await db.execute("SELECT sucatas FROM materials WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        total = row[0] if row else 0
+    if sent_trades:
+        sent_text = []
+        for receiver_id, sender_card_id, receiver_card_id, created_at in sent_trades:
+            try:
+                receiver = await bot.fetch_user(receiver_id)
+                sender_card_data = get_card_by_id(sender_card_id)
+                receiver_card_data = get_card_by_id(receiver_card_id)
+                sent_text.append(f"Para {receiver.name}: **{sender_card_data['name']}** ({sender_card_id}) por **{receiver_card_data['name']}** ({receiver_card_id})")
+            except:
+                sent_text.append(f"Para usuário desconhecido: {sender_card_id} por {receiver_card_id}")
 
-    await ctx.send(f"✅ Adicionados {quantidade}x Sucatas para {member.name}. Total: {total}")
+        embed.add_field(
+            name="📤 Enviadas (aguardando resposta)",
+            value="\n".join(sent_text[:5]),
+            inline=False
+        )
 
-@bot.command(name="addcristal")
-@is_admin()
-async def add_cristal(ctx, member: discord.Member, quantidade: int):
-    if quantidade <= 0:
-        await ctx.send("❌ Quantidade deve ser maior que zero.")
-        return
+    if received_trades:
+        received_text = []
+        for sender_id, sender_card_id, receiver_card_id, created_at in received_trades:
+            try:
+                sender = await bot.fetch_user(sender_id)
+                sender_card_data = get_card_by_id(sender_card_id)
+                receiver_card_data = get_card_by_id(receiver_card_id)
+                received_text.append(f"De {sender.name}: **{sender_card_data['name']}** ({sender_card_id}) por **{receiver_card_data['name']}** ({receiver_card_id})")
+            except:
+                received_text.append(f"De usuário desconhecido: {sender_card_id} por {receiver_card_id}")
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute('''
-            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita)
-            VALUES (?, 0, ?, 0)
-            ON CONFLICT(user_id) DO UPDATE SET cristal_foco = cristal_foco + ?
-        ''', (member.id, quantidade, quantidade))
-        await db.commit()
+        embed.add_field(
+            name="📥 Recebidas (use !aceitar_troca ou !rejeitar_troca)",
+            value="\n".join(received_text[:5]),
+            inline=False
+        )
 
-        # Buscar total atual
-        cursor = await db.execute("SELECT cristal_foco FROM materials WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        total = row[0] if row else 0
-
-    await ctx.send(f"✅ Adicionados {quantidade}x Cristal de Foco para {member.name}. Total: {total}")
-
-@bot.command(name="adddedlanita")
-@is_admin()
-async def add_dedlanita(ctx, member: discord.Member, quantidade: int):
-    if quantidade <= 0:
-        await ctx.send("❌ Quantidade deve ser maior que zero.")
-        return
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute('''
-            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita)
-            VALUES (?, 0, 0, ?)
-            ON CONFLICT(user_id) DO UPDATE SET dedlanita = dedlanita + ?
-        ''', (member.id, quantidade, quantidade))
-        await db.commit()
-
-        # Buscar total atual
-        cursor = await db.execute("SELECT dedlanita FROM materials WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        total = row[0] if row else 0
-
-    await ctx.send(f"✅ Adicionados {quantidade}x Dedlanita para {member.name}. Total: {total}")
-
-@bot.command(name="removersucata")
-@is_admin()
-async def remover_sucata(ctx, member: discord.Member, quantidade: int):
-    if quantidade <= 0:
-        await ctx.send("❌ Quantidade deve ser maior que zero.")
-        return
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT sucatas FROM materials WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        current_amount = row[0] if row else 0
-
-        if current_amount < quantidade:
-            await ctx.send(f"❌ {member.name} possui apenas {current_amount}x Sucatas.")
-            return
-
-        new_amount = max(0, current_amount - quantidade)
-        await db.execute("UPDATE materials SET sucatas = ? WHERE user_id = ?", (new_amount, member.id))
-        await db.commit()
-
-    await ctx.send(f"✅ Removidos {quantidade}x Sucatas de {member.name}. Restante: {new_amount}")
-
-@bot.command(name="removercristal")
-@is_admin()
-async def remover_cristal(ctx, member: discord.Member, quantidade: int):
-    if quantidade <= 0:
-        await ctx.send("❌ Quantidade deve ser maior que zero.")
-        return
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT cristal_foco FROM materials WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        current_amount = row[0] if row else 0
-
-        if current_amount < quantidade:
-            await ctx.send(f"❌ {member.name} possui apenas {current_amount}x Cristal de Foco.")
-            return
-
-        new_amount = max(0, current_amount - quantidade)
-        await db.execute("UPDATE materials SET cristal_foco = ? WHERE user_id = ?", (new_amount, member.id))
-        await db.commit()
-
-    await ctx.send(f"✅ Removidos {quantidade}x Cristal de Foco de {member.name}. Restante: {new_amount}")
-
-@bot.command(name="removerdedlanita")
-@is_admin()
-async def remover_dedlanita(ctx, member: discord.Member, quantidade: int):
-    if quantidade <= 0:
-        await ctx.send("❌ Quantidade deve ser maior que zero.")
-        return
-
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT dedlanita FROM materials WHERE user_id = ?", (member.id,))
-        row = await cursor.fetchone()
-        current_amount = row[0] if row else 0
-
-        if current_amount < quantidade:
-            await ctx.send(f"❌ {member.name} possui apenas {current_amount}x Dedlanita.")
-            return
-
-        new_amount = max(0, current_amount - quantidade)
-        await db.execute("UPDATE materials SET dedlanita = ? WHERE user_id = ?", (new_amount, member.id))
-        await db.commit()
-
-    await ctx.send(f"✅ Removidos {quantidade}x Dedlanita de {member.name}. Restante: {new_amount}")
+    await ctx.send(embed=embed)
 
 # ==========================
 # RODAR BOT
