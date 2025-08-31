@@ -4099,6 +4099,104 @@ async def minhas_trocas(ctx):
 
     await ctx.send(embed=embed)
 
+@bot.command(name="carta")
+async def ver_carta(ctx, *, search_term: str):
+    """Ver detalhes de uma carta específica por nome ou ID"""
+    search_term = search_term.strip().upper()
+    
+    # Primeiro, tentar buscar por ID exato
+    card_data = get_card_by_id(search_term)
+    found_card_id = search_term
+    
+    # Se não encontrou por ID, buscar por nome
+    if not card_data:
+        for card_id in get_all_card_ids():
+            card = get_card_by_id(card_id)
+            if card and search_term.lower() in card['name'].lower():
+                card_data = card
+                found_card_id = card_id
+                break
+    
+    if not card_data:
+        await ctx.send(f"❌ Carta '{search_term}' não encontrada. Use nome ou ID da carta.")
+        return
+    
+    # Verificar se o usuário possui esta carta
+    async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+        cursor = await tcg_db.execute('''
+            SELECT quantity FROM tcg_collection
+            WHERE user_id = ? AND card_id = ?
+        ''', (ctx.author.id, found_card_id))
+        collection_data = await cursor.fetchone()
+        
+        user_quantity = collection_data[0] if collection_data else 0
+    
+    # Cores por raridade
+    rarity_colors = {
+        "Common": 0x808080,     # Cinza
+        "Uncommon": 0x00ff00,   # Verde  
+        "Rare": 0x0099ff,       # Azul
+        "Legendary": 0xff6600   # Laranja
+    }
+    
+    rarity_emoji = {
+        "Common": "⚪",
+        "Uncommon": "🟢", 
+        "Rare": "🔵",
+        "Legendary": "🟠"
+    }
+    
+    embed = discord.Embed(
+        title=f"{rarity_emoji.get(card_data['rarity'], '❓')} {card_data['name']}",
+        color=rarity_colors.get(card_data['rarity'], 0x808080)
+    )
+    
+    # Informações básicas
+    embed.add_field(
+        name="📋 Informações",
+        value=f"**ID:** {found_card_id}\n**Raridade:** {card_data['rarity']}\n**Tipo:** {card_data['type']}\n**Set:** {card_data['set']}\n**Variante:** {card_data.get('variant', 'Standard')}",
+        inline=True
+    )
+    
+    # Estatísticas
+    stats_text = f"**Custo:** {card_data['cost']}⭐"
+    if card_data['power'] > 0 or card_data['hp'] > 0:
+        stats_text += f"\n**Poder:** {card_data['power']}⚔️\n**HP:** {card_data['hp']}❤️"
+    
+    embed.add_field(
+        name="⚡ Estatísticas", 
+        value=stats_text,
+        inline=True
+    )
+    
+    # Sua posse
+    embed.add_field(
+        name="📦 Sua Coleção",
+        value=f"Você possui: **{user_quantity}x**" if user_quantity > 0 else "❌ Você não possui esta carta",
+        inline=True
+    )
+    
+    # Traits
+    if card_data.get('traits'):
+        embed.add_field(
+            name="🏷️ Traits",
+            value=" • ".join(card_data['traits']),
+            inline=False
+        )
+    
+    # Descrição da carta
+    if card_data.get('description'):
+        description = card_data['description']
+        if len(description) > 1024:
+            description = description[:1020] + "..."
+        embed.add_field(
+            name="📜 Descrição",
+            value=description,
+            inline=False
+        )
+    
+    await ctx.send(embed=embed)
+
 # ==========================
 # RODAR BOT
 # ==========================
