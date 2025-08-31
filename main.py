@@ -80,6 +80,29 @@ shop_items = [
 ]
 
 # ==========================
+# FUNÇÕES AUXILIARES
+# ==========================
+
+def is_admin():
+    async def predicate(ctx):
+        return ctx.author.guild_permissions.administrator
+    return commands.check(predicate)
+
+def is_faction_manager():
+    async def predicate(ctx):
+        # Verificar se é admin
+        if ctx.author.guild_permissions.administrator:
+            return True
+
+        # Verificar se tem roles específicas
+        allowed_roles = ["Staff", "Líder", "Vice-Líder", "Lider", "Vice-Lider"]
+        user_roles = [role.name for role in ctx.author.roles]
+
+        return any(role in allowed_roles for role in user_roles)
+
+    return commands.check(predicate)
+
+# ==========================
 # BANCO DE DADOS E INICIALIZAÇÃO
 # ==========================
 
@@ -2056,25 +2079,6 @@ async def vender_material_error(ctx, error):
 # ==========================
 # COMANDOS ADMINISTRATIVOS
 # ==========================
-
-def is_admin():
-    async def predicate(ctx):
-        return ctx.author.guild_permissions.administrator
-    return commands.check(predicate)
-
-def is_faction_manager():
-    async def predicate(ctx):
-        # Verificar se é admin
-        if ctx.author.guild_permissions.administrator:
-            return True
-
-        # Verificar se tem roles específicas
-        allowed_roles = ["Staff", "Líder", "Vice-Líder", "Lider", "Vice-Lider"]
-        user_roles = [role.name for role in ctx.author.roles]
-
-        return any(role in allowed_roles for role in user_roles)
-
-    return commands.check(predicate)
 
 @bot.command(name="addcg")
 @is_admin()
