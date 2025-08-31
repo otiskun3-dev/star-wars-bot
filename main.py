@@ -814,6 +814,109 @@ async def reset_db(ctx):
     except asyncio.TimeoutError:
         await ctx.send("❌ Tempo esgotado. O reset foi cancelado.")
 
+@bot.command(name="reset_tcg_geral")
+@commands.is_owner()  # Somente o dono do bot pode usar
+async def reset_tcg_geral(ctx):
+    """Resetar completamente a database TCG (todas as coleções e vendas)"""
+    confirm_message = await ctx.send(
+        "**⚠️ Tem certeza que deseja resetar TODA a database de cartas TCG?**\n"
+        "Isso irá apagar TODAS as coleções e vendas de TODOS os usuários!\n"
+        "Digite `CONFIRMAR RESET TCG` nos próximos 20 segundos para continuar."
+    )
+
+    def check(m):
+        return m.author == ctx.author and m.channel == ctx.channel and m.content.upper() == "CONFIRMAR RESET TCG"
+
+    try:
+        await bot.wait_for("message", check=check, timeout=20.0)
+
+        async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+            # Dropar todas as tabelas TCG
+            await tcg_db.execute("DROP TABLE IF EXISTS tcg_collection")
+            await tcg_db.execute("DROP TABLE IF EXISTS tcg_trades")
+            await tcg_db.execute("DROP TABLE IF EXISTS tcg_sales")
+            await tcg_db.commit()
+
+            # Recriar tabelas TCG vazias
+            await tcg_db.execute('''
+                CREATE TABLE IF NOT EXISTS tcg_collection (
+                    collection_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER,
+                    card_id TEXT,
+                    quantity INTEGER DEFAULT 1,
+                    acquired_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(user_id, card_id)
+                )
+            ''')
+
+            await tcg_db.execute('''
+                CREATE TABLE IF NOT EXISTS tcg_trades (
+                    trade_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sender_id INTEGER,
+                    receiver_id INTEGER,
+                    sender_card_id TEXT,
+                    receiver_card_id TEXT,
+                    status TEXT DEFAULT 'pending',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            ''')
+
+            await tcg_db.execute('''
+                CREATE TABLE IF NOT EXISTS tcg_sales (
+                    sale_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    seller_id INTEGER,
+                    card_id TEXT,
+                    price_cg INTEGER,
+                    status TEXT DEFAULT 'available',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            ''')
+
+            await tcg_db.commit()
+
+        await ctx.send("✅ A database TCG foi completamente resetada. Todas as coleções, trocas e vendas foram apagadas.")
+    except asyncio.TimeoutError:
+        await ctx.send("❌ Tempo esgotado. O reset foi cancelado.")
+
+@bot.command(name="reset_tcg_usuario")
+@is_admin()
+async def reset_tcg_usuario(ctx, member: discord.Member):
+    """Resetar a coleção TCG de um usuário específico"""
+    confirm_message = await ctx.send(
+        f"**⚠️ Tem certeza que deseja resetar a coleção TCG de {member.name}?**\n"
+        f"Isso irá apagar TODAS as cartas, trocas e vendas de {member.name}!\n"
+        "Digite `CONFIRMAR RESET USUARIO` nos próximos 15 segundos para continuar."
+    )
+
+    def check(m):
+        return m.author == ctx.author and m.channel == ctx.channel and m.content.upper() == "CONFIRMAR RESET USUARIO"
+
+    try:
+        await bot.wait_for("message", check=check, timeout=15.0)
+
+        async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
+            # Contar cartas antes do reset
+            cursor = await tcg_db.execute("SELECT COUNT(*), COALESCE(SUM(quantity), 0) FROM tcg_collection WHERE user_id = ?", (member.id,))
+            counts = await cursor.fetchone()
+            unique_cards, total_cards = counts if counts else (0, 0)
+
+            # Remover coleção do usuário
+            await tcg_db.execute("DELETE FROM tcg_collection WHERE user_id = ?", (member.id,))
+
+            # Cancelar todas as trocas pendentes envolvendo o usuário
+            await tcg_db.execute("UPDATE tcg_trades SET status = 'cancelled' WHERE sender_id = ? OR receiver_id = ?", (member.id, member.id))
+
+            # Remover todas as vendas do usuário
+            await tcg_db.execute("DELETE FROM tcg_sales WHERE seller_id = ?", (member.id,))
+
+            await tcg_db.commit()
+
+        await ctx.send(f"✅ Coleção TCG de {member.name} foi resetada!\n"
+                       f"📊 **Removido:** {unique_cards} tipos únicos ({total_cards} cartas no total)\n"
+                       f"🔄 **Trocas canceladas** e **vendas removidas**")
+    except asyncio.TimeoutError:
+        await ctx.send("❌ Tempo esgotado. O reset foi cancelado.")
+
 # ==========================
 # USAR ITEM
 # ==========================
@@ -2400,7 +2503,9 @@ async def ajuda(ctx):
             "`!removersucata @usuário <qtd>` - Remover sucatas\n"
             "`!removercristal @usuário <qtd>` - Remover cristal\n"
             "`!removerdedlanita @usuário <qtd>` - Remover dedlanita\n"
-            "`!resetdb` - Resetar a database"
+            "`!resetdb` - Resetar database principal\n"
+            "`!reset_tcg_geral` - Resetar TODA database TCG (OWNER)\n"
+            "`!reset_tcg_usuario @usuário` - Resetar TCG de um usuário"
         ),
         inline=False
     )
