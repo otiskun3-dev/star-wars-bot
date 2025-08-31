@@ -1625,7 +1625,7 @@ async def desmanchar(ctx, *args):
 
         inventory_id, found_item_name, durability = item
 
-        # Só pode desmanchar itens quebrados
+        # Só pode desmanchar itens com durabilidade reduzida
         if durability > 0:
             await ctx.send("❌ Só é possível desmanchar itens quebrados (durabilidade 0)!")
             return
@@ -2318,7 +2318,7 @@ async def vender(ctx, *args):
 
         inventory_id, found_item_name, durability = item
 
-        # Buscar durabilidade máxima do item para comparar
+        # Verificar se item está quebrado ou com durabilidade reduzida
         cursor = await db.execute("SELECT durability FROM shop_stock WHERE item_name = ?", (found_item_name,))
         shop_data = await cursor.fetchone()
 
@@ -3038,7 +3038,7 @@ class BoosterCarousel(View):
         rarity_stats = []
         for rarity, count in rarity_counts.items():
             if count > 0:
-                rarity_stats.append(f"{rarity_emoji[rarity]} {count} {rarity}")
+                rarity_stats.append(f"{rarity_emoji[rarity]} {count}")
 
         embed.add_field(
             name="🎯 Por Raridade",
@@ -3672,23 +3672,24 @@ async def vender_carta(ctx, price: int, *, card_id: str):
 
         await tcg_db.commit()
 
-        rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
+    card_data = get_card_by_id(card_id)
+    rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
 
-        embed = discord.Embed(
-            title="💰 Carta Colocada à Venda!",
-            description=f"{rarity_emoji.get(card_data['rarity'], '❓')} **{card_data['name']}** foi listada por **{price} CG**",
-            color=0x00ff00
-        )
+    embed = discord.Embed(
+        title="💰 Carta Colocada à Venda!",
+        description=f"{rarity_emoji.get(card_data['rarity'], '❓')} **{card_data['name']}** foi listada por **{price} CG**",
+        color=0x00ff00
+    )
 
-        embed.add_field(
-            name="📊 Detalhes",
-            value=f"**ID:** {card_id.upper()}\n**Raridade:** {card_data['rarity']}\n**Vendedor:** {ctx.author.name}",
-            inline=False
-        )
+    embed.add_field(
+        name="📊 Detalhes",
+        value=f"**ID:** {card_id.upper()}\n**Raridade:** {card_data['rarity']}\n**Vendedor:** {ctx.author.name}",
+        inline=False
+    )
 
-        embed.set_footer(text="Use !mercado_cartas para ver todas as cartas à venda")
+    embed.set_footer(text="Use !mercado_cartas para ver todas as cartas à venda")
 
-        await ctx.send(embed=embed)
+    await ctx.send(embed=embed)
 
 class MercadoCartasView(View):
     def __init__(self, ctx):
@@ -3769,7 +3770,7 @@ class MercadoCartasView(View):
 
                 card_data = get_card_by_id(card_id)
                 if card_data:
-                    emoji = rarity_emoji.get(card_data['rarity'].lower(), "❓")
+                    emoji = rarity_emoji.get(card_data['rarity'], '❓')
                     status = "🟢 Disponível"
 
                     embed.add_field(
@@ -4103,11 +4104,11 @@ async def minhas_trocas(ctx):
 async def ver_carta(ctx, *, search_term: str):
     """Ver detalhes de uma carta específica por nome ou ID"""
     search_term = search_term.strip().upper()
-    
+
     # Primeiro, tentar buscar por ID exato
     card_data = get_card_by_id(search_term)
     found_card_id = search_term
-    
+
     # Se não encontrou por ID, buscar por nome
     if not card_data:
         for card_id in get_all_card_ids():
@@ -4116,11 +4117,11 @@ async def ver_carta(ctx, *, search_term: str):
                 card_data = card
                 found_card_id = card_id
                 break
-    
+
     if not card_data:
         await ctx.send(f"❌ Carta '{search_term}' não encontrada. Use nome ou ID da carta.")
         return
-    
+
     # Verificar se o usuário possui esta carta
     async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
         cursor = await tcg_db.execute('''
@@ -4128,9 +4129,9 @@ async def ver_carta(ctx, *, search_term: str):
             WHERE user_id = ? AND card_id = ?
         ''', (ctx.author.id, found_card_id))
         collection_data = await cursor.fetchone()
-        
+
         user_quantity = collection_data[0] if collection_data else 0
-    
+
     # Cores por raridade
     rarity_colors = {
         "Common": 0x808080,     # Cinza
@@ -4138,44 +4139,44 @@ async def ver_carta(ctx, *, search_term: str):
         "Rare": 0x0099ff,       # Azul
         "Legendary": 0xff6600   # Laranja
     }
-    
+
     rarity_emoji = {
         "Common": "⚪",
         "Uncommon": "🟢", 
         "Rare": "🔵",
         "Legendary": "🟠"
     }
-    
+
     embed = discord.Embed(
         title=f"{rarity_emoji.get(card_data['rarity'], '❓')} {card_data['name']}",
         color=rarity_colors.get(card_data['rarity'], 0x808080)
     )
-    
+
     # Informações básicas
     embed.add_field(
         name="📋 Informações",
         value=f"**ID:** {found_card_id}\n**Raridade:** {card_data['rarity']}\n**Tipo:** {card_data['type']}\n**Set:** {card_data['set']}\n**Variante:** {card_data.get('variant', 'Standard')}",
         inline=True
     )
-    
+
     # Estatísticas
     stats_text = f"**Custo:** {card_data['cost']}⭐"
     if card_data['power'] > 0 or card_data['hp'] > 0:
         stats_text += f"\n**Poder:** {card_data['power']}⚔️\n**HP:** {card_data['hp']}❤️"
-    
+
     embed.add_field(
         name="⚡ Estatísticas", 
         value=stats_text,
         inline=True
     )
-    
+
     # Sua posse
     embed.add_field(
         name="📦 Sua Coleção",
         value=f"Você possui: **{user_quantity}x**" if user_quantity > 0 else "❌ Você não possui esta carta",
         inline=True
     )
-    
+
     # Traits
     if card_data.get('traits'):
         embed.add_field(
@@ -4183,7 +4184,7 @@ async def ver_carta(ctx, *, search_term: str):
             value=" • ".join(card_data['traits']),
             inline=False
         )
-    
+
     # Descrição da carta
     if card_data.get('description'):
         description = card_data['description']
@@ -4194,7 +4195,7 @@ async def ver_carta(ctx, *, search_term: str):
             value=description,
             inline=False
         )
-    
+
     await ctx.send(embed=embed)
 
 # ==========================
