@@ -2467,7 +2467,7 @@ async def ajuda(ctx):
     embed.add_field(
         name="🎴 TCG Star Wars Unlimited",
         value=(
-            "`!booster [quantidade]` - Comprar 1-20 booster packs (150 CG cada)\n"
+            "`!booster [quantidade]` - Comprar 1-20 booster packs (450 CG cada)\n"
             "`!colecao [@usuário]` - Ver coleção de cartas (mostra IDs)\n"
             "`!carta <nome ou ID>` - Ver detalhes de uma carta específica\n"
             "`!trocar @usuário <meu_ID> <ID_dele>` - Propor troca usando IDs\n"

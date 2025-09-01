@@ -1,6 +1,6 @@
 
 # TCG Cards Database - Star Wars Unlimited
-# Separate database for card definitions without image links
+# Banco de dados separado para definições de cartões sem links de imagem
 
 TCG_CARDS_DATABASE = {
     # === COMMON CARDS ===
@@ -358,11 +358,11 @@ def get_all_card_ids():
 # Probabilidades de drop por raridade
 BOOSTER_DROP_RATES = {
     "Common": 0.60,      # 60% de chance
-    "Uncommon": 0.28,    # 28% de chance
-    "Rare": 0.10,        # 10% de chance
-    "Legendary": 0.02    # 2% de chance
+    "Uncommon": 0.30,    # 30% de chance
+    "Rare": 0.09,        # 09% de chance
+    "Legendary": 0.01    # 1% de chance
 }
 
 # Configurações do sistema
-BOOSTER_PRICE = 150  # CG por booster
+BOOSTER_PRICE = 450  # CG por booster
 CARDS_PER_BOOSTER = 5  # Número de cartas por booster
