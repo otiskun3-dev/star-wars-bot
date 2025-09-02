@@ -77,6 +77,16 @@ shop_items = [
     ("Sucatas", "Material", 0, None, 100, 0),
     ("Cristal de Foco", "Material", 0, None, 350, 0),
     ("Dedlanita", "Material", 0, None, 600, 0),
+    
+    # Itens Consumíveis (podem ser comprados infinitamente)
+    ("Broca Lvl 0", "Consumível", 999, None, 350, 3),
+    ("Broca Lvl 1", "Consumível", 999, None, 850, 6),
+    ("Broca Lvl 2", "Consumível", 999, None, 1500, 10),
+    ("Broca Lvl 3", "Consumível", 999, None, 2500, 15),
+    ("Broca Lvl 4", "Consumível", 999, None, 4000, 22),
+    ("Broca Lvl 5", "Consumível", 999, None, 6000, 30),
+    ("Broca Lvl 6", "Consumível", 999, None, 8500, 40),
+    ("Broca Lvl 7", "Consumível", 999, None, 12000, 55),
 ]
 
 # ==========================
@@ -221,7 +231,8 @@ async def init_main_db():
                 user_id INTEGER PRIMARY KEY,
                 sucatas INTEGER DEFAULT 0,
                 cristal_foco INTEGER DEFAULT 0,
-                dedlanita INTEGER DEFAULT 0
+                dedlanita INTEGER DEFAULT 0,
+                beskar INTEGER DEFAULT 0
             )
         ''')
 
@@ -238,7 +249,8 @@ async def init_main_db():
                 credits INTEGER DEFAULT 0,
                 sucatas INTEGER DEFAULT 0,
                 cristal_foco INTEGER DEFAULT 0,
-                dedlanita INTEGER DEFAULT 0
+                dedlanita INTEGER DEFAULT 0,
+                beskar INTEGER DEFAULT 0
             )
         ''')
 
@@ -268,8 +280,8 @@ async def init_main_db():
         factions = ["República", "Império", "Separatistas", "Resistência", "Primeira Ordem", "Jedi", "Sith", "Mandalorianos", "Neutro"]
         for faction in factions:
             await db.execute('''
-                INSERT OR IGNORE INTO faction_treasury (faction_name, credits, sucatas, cristal_foco, dedlanita)
-                VALUES (?, 0, 0, 0, 0)
+                INSERT OR IGNORE INTO faction_treasury (faction_name, credits, sucatas, cristal_foco, dedlanita, beskar)
+                VALUES (?, 0, 0, 0, 0, 0)
             ''', (faction,))
 
         await db.commit()
@@ -425,20 +437,20 @@ async def saldo(ctx, member: discord.Member = None):
         credits = row[0] if row else 0
 
         # Buscar materiais
-        cursor = await db.execute("SELECT sucatas, cristal_foco, dedlanita FROM materials WHERE user_id = ?", (target.id,))
+        cursor = await db.execute("SELECT sucatas, cristal_foco, dedlanita, beskar FROM materials WHERE user_id = ?", (target.id,))
         materials = await cursor.fetchone()
 
         if materials:
-            sucatas, cristal_foco, dedlanita = materials
+            sucatas, cristal_foco, dedlanita, beskar = materials
         else:
-            sucatas, cristal_foco, dedlanita = 0, 0, 0
+            sucatas, cristal_foco, dedlanita, beskar = 0, 0, 0, 0
 
     if target == ctx.author:
         await ctx.send(f"💰 {target.name}, você tem {credits} Créditos Galácticos.\n"
-                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}")
+                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}, Beskar: {beskar}")
     else:
         await ctx.send(f"💰 {target.name} possui {credits} Créditos Galácticos.\n"
-                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}")
+                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}, Beskar: {beskar}")
 
 # ==========================
 # LOJA COM INTERAÇÃO (botões para categorias)
@@ -553,6 +565,13 @@ class LojaView(View):
             return
         await self.update_message(interaction, "extra", 1)
 
+    @discord.ui.button(label="Consumíveis", style=discord.ButtonStyle.success)
+    async def consumiveis_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Não foi você quem abriu a loja, utilize !loja e para de xeretar a dos outros.", ephemeral=True)
+            return
+        await self.update_message(interaction, "consumível", 1)
+
     @discord.ui.button(label="<<", style=discord.ButtonStyle.secondary)
     async def prev_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != self.ctx.author.id:
@@ -657,17 +676,18 @@ async def comprar(ctx, *, args: str):
             await ctx.send("❌ Limite semanal de táticos excedido (1 por semana)!")
             return
 
-        # Limites inventário por categoria
-        cursor = await db.execute("SELECT item_name, category FROM inventory WHERE user_id = ?", (ctx.author.id,))
-        inv_items = await cursor.fetchall()
-        category_count = defaultdict(int)
-        for i_name, i_cat in inv_items:
-            category_count[i_cat] += 1
+        # Limites inventário por categoria (Consumíveis não têm limite)
+        if category != "Consumível":
+            cursor = await db.execute("SELECT item_name, category FROM inventory WHERE user_id = ?", (ctx.author.id,))
+            inv_items = await cursor.fetchall()
+            category_count = defaultdict(int)
+            for i_name, i_cat in inv_items:
+                category_count[i_cat] += 1
 
-        limits = {"Arma": 4, "Suporte": 2, "Tático": 1}
-        if category_count[category] + quantity > limits.get(category, 999):
-            await ctx.send(f"❌ Limite de inventário excedido para categoria {category}!")
-            return
+            limits = {"Arma": 4, "Suporte": 2, "Tático": 1}
+            if category_count[category] + quantity > limits.get(category, 999):
+                await ctx.send(f"❌ Limite de inventário excedido para categoria {category}!")
+                return
 
         # Verificar créditos
         credits = await get_user_credits(ctx.author.id)
@@ -731,7 +751,7 @@ async def inventario(ctx, member: discord.Member = None):
         category_count[category] += 1
 
     # Limite de Categoria
-    limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999}
+    limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999, "Consumível": 999}
 
     embed = discord.Embed(
         title=f"📦 Inventário de {target.name}",
@@ -740,7 +760,7 @@ async def inventario(ctx, member: discord.Member = None):
 
     # Adicionar uso de slots
     usage_text = []
-    for category in ["Arma", "Suporte", "Tático", "Extra"]:
+    for category in ["Arma", "Suporte", "Tático", "Extra", "Consumível"]:
         used = category_count.get(category, 0)
         max_slots = limits[category]
         if max_slots == 999:
@@ -1506,13 +1526,145 @@ async def rankings_leaderboard(ctx, rank_type: str = "all"):
         await ctx.send(embed=embed)
 
 # ==========================
-# SISTEMA DE MINERAÇÃO
+# SISTEMA DE MINERAÇÃO COM BROCAS
 # ==========================
 
+def get_drill_stats(drill_name):
+    """Retorna as estatísticas da broca"""
+    drill_stats = {
+        "Broca Lvl 0": {
+            "cooldown_hours": 24,
+            "materials": ["sucatas"],
+            "min_amount": 1,
+            "max_amount": 3,
+            "rates": {"sucatas": 1.0}
+        },
+        "Broca Lvl 1": {
+            "cooldown_hours": 24,
+            "materials": ["sucatas"],
+            "min_amount": 2,
+            "max_amount": 4,
+            "rates": {"sucatas": 1.0}
+        },
+        "Broca Lvl 2": {
+            "cooldown_hours": 20,
+            "materials": ["sucatas", "cristal_foco"],
+            "min_amount": 2,
+            "max_amount": 5,
+            "rates": {"sucatas": 0.8, "cristal_foco": 0.2}
+        },
+        "Broca Lvl 3": {
+            "cooldown_hours": 20,
+            "materials": ["sucatas", "cristal_foco"],
+            "min_amount": 3,
+            "max_amount": 6,
+            "rates": {"sucatas": 0.75, "cristal_foco": 0.25}
+        },
+        "Broca Lvl 4": {
+            "cooldown_hours": 18,
+            "materials": ["sucatas", "cristal_foco", "dedlanita"],
+            "min_amount": 3,
+            "max_amount": 7,
+            "rates": {"sucatas": 0.65, "cristal_foco": 0.25, "dedlanita": 0.1}
+        },
+        "Broca Lvl 5": {
+            "cooldown_hours": 18,
+            "materials": ["sucatas", "cristal_foco", "dedlanita"],
+            "min_amount": 4,
+            "max_amount": 8,
+            "rates": {"sucatas": 0.6, "cristal_foco": 0.25, "dedlanita": 0.15}
+        },
+        "Broca Lvl 6": {
+            "cooldown_hours": 16,
+            "materials": ["sucatas", "cristal_foco", "dedlanita", "beskar"],
+            "min_amount": 4,
+            "max_amount": 9,
+            "rates": {"sucatas": 0.5, "cristal_foco": 0.3, "dedlanita": 0.15, "beskar": 0.05}
+        },
+        "Broca Lvl 7": {
+            "cooldown_hours": 16,
+            "materials": ["sucatas", "cristal_foco", "dedlanita", "beskar"],
+            "min_amount": 5,
+            "max_amount": 12,
+            "rates": {"sucatas": 0.45, "cristal_foco": 0.3, "dedlanita": 0.15, "beskar": 0.1}
+        }
+    }
+    return drill_stats.get(drill_name)
+
 @bot.command(name="minerar")
-async def minerar(ctx):
+async def minerar(ctx, *, drill_name: str = None):
     async with aiosqlite.connect(DB_PATH) as db:
-        # Verificar cooldown
+        # Se não especificou broca, minerar sem equipamento (sistema antigo limitado)
+        if not drill_name:
+            # Verificar cooldown padrão
+            cursor = await db.execute("SELECT last_mining FROM mining_cooldown WHERE user_id = ?", (ctx.author.id,))
+            cooldown_data = await cursor.fetchone()
+
+            now = datetime.datetime.utcnow()
+
+            if cooldown_data:
+                last_mining = datetime.datetime.fromisoformat(cooldown_data[0])
+                time_diff = now - last_mining
+
+                if time_diff.total_seconds() < 86400:  # 24 horas
+                    hours_left = (86400 - time_diff.total_seconds()) / 3600
+                    await ctx.send(f"⏳ Você já minerou recentemente. Aguarde {hours_left:.1f} horas para minerar novamente.\n💡 **Dica:** Use `!minerar <broca>` para minerar com equipamento!")
+                    return
+
+            # Mineração básica sem equipamento (só sucatas)
+            if random.random() < 0.3:  # 30% chance de falhar sem equipamento
+                await db.execute('''
+                    INSERT INTO mining_cooldown (user_id, last_mining) VALUES (?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET last_mining = excluded.last_mining
+                ''', (ctx.author.id, now.isoformat()))
+                await db.commit()
+
+                await ctx.send("⛏️ Mineração falhou! Tente usar uma broca para melhores resultados.")
+                return
+
+            # Encontrar apenas sucatas
+            found_sucatas = random.randint(1, 2)
+            
+            await db.execute('''
+                INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita, beskar)
+                VALUES (?, ?, 0, 0, 0)
+                ON CONFLICT(user_id) DO UPDATE SET sucatas = sucatas + excluded.sucatas
+            ''', (ctx.author.id, found_sucatas))
+
+            await db.execute('''
+                INSERT INTO mining_cooldown (user_id, last_mining) VALUES (?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET last_mining = excluded.last_mining
+            ''', (ctx.author.id, now.isoformat()))
+
+            await db.commit()
+
+            embed = discord.Embed(
+                title="⛏️ Mineração Básica",
+                description=f"Você encontrou {found_sucatas}x Sucatas minerando sem equipamento.",
+                color=0x8B4513
+            )
+            embed.set_footer(text="💡 Use brocas para melhores resultados e tempos menores!")
+            await ctx.send(embed=embed)
+            return
+
+        # Mineração com broca
+        # Verificar se possui a broca
+        cursor = await db.execute("SELECT inventory_id, durability FROM inventory WHERE user_id = ? AND item_name = ? AND durability > 0 ORDER BY inventory_id LIMIT 1", (ctx.author.id, drill_name))
+        drill = await cursor.fetchone()
+
+        if not drill:
+            await ctx.send(f"❌ Você não possui '{drill_name}' ou ela está quebrada. Compre uma nova na loja!")
+            return
+
+        inventory_id, durability = drill
+        drill_stats = get_drill_stats(drill_name)
+
+        if not drill_stats:
+            await ctx.send("❌ Broca não reconhecida. Brocas disponíveis: Broca Lvl 0 até Broca Lvl 7")
+            return
+
+        # Verificar cooldown específico da broca
+        cooldown_seconds = drill_stats["cooldown_hours"] * 3600
         cursor = await db.execute("SELECT last_mining FROM mining_cooldown WHERE user_id = ?", (ctx.author.id,))
         cooldown_data = await cursor.fetchone()
 
@@ -1522,56 +1674,47 @@ async def minerar(ctx):
             last_mining = datetime.datetime.fromisoformat(cooldown_data[0])
             time_diff = now - last_mining
 
-            if time_diff.total_seconds() < 86400:  # 24 horas = 86400 segundos
-                hours_left = (86400 - time_diff.total_seconds()) / 3600
-                await ctx.send(f"⏳ Você já minerou recentemente. Aguarde {hours_left:.1f} horas para minerar novamente.")
+            if time_diff.total_seconds() < cooldown_seconds:
+                hours_left = (cooldown_seconds - time_diff.total_seconds()) / 3600
+                await ctx.send(f"⏳ Aguarde {hours_left:.1f} horas para minerar novamente com esta broca.")
                 return
 
-        # 15% de chance de falhar na mineração
-        if random.random() < 0.15:
-            # Atualizar cooldown mesmo se falhar
-            await db.execute('''
-                INSERT INTO mining_cooldown (user_id, last_mining) VALUES (?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET last_mining = excluded.last_mining
-            ''', (ctx.author.id, now.isoformat()))
-            await db.commit()
+        # Usar broca (reduzir durabilidade)
+        new_durability = durability - 1
+        if new_durability <= 0:
+            await db.execute("UPDATE inventory SET durability = 0 WHERE inventory_id = ?", (inventory_id,))
+            drill_broken = True
+        else:
+            await db.execute("UPDATE inventory SET durability = ? WHERE inventory_id = ?", (new_durability, inventory_id))
+            drill_broken = False
 
-            embed = discord.Embed(
-                title="⛏️ Mineração Falhou!",
-                description="Você não conseguiu encontrar nenhum material desta vez. Tente novamente em 24 horas.",
-                color=0x8B4513
-            )
-            embed.set_footer(text="Próxima mineração disponível em 24 horas")
-            await ctx.send(embed=embed)
-            return
+        # Gerar materiais baseado nas estatísticas da broca
+        total_items = random.randint(drill_stats["min_amount"], drill_stats["max_amount"])
+        found_materials = {"sucatas": 0, "cristal_foco": 0, "dedlanita": 0, "beskar": 0}
 
-        # Sistema de mineração com 1-4 itens aleatórios no total
-        total_items = random.randint(1, 4)
-        found_materials = {"sucatas": 0, "cristal_foco": 0, "dedlanita": 0}
-
-        # Distribuir os itens aleatoriamente com taxa aumentada para Sucatas
         for _ in range(total_items):
-            # Chances ajustadas: 75% Sucatas, 20% Cristal de Foco, 5% Dedlanita
-            roll = random.random()
-            if roll < 0.75:
-                found_materials["sucatas"] += 1
-            elif roll < 0.95:
-                found_materials["cristal_foco"] += 1
-            else:
-                found_materials["dedlanita"] += 1
+            rand = random.random()
+            cumulative = 0
+            for material in drill_stats["materials"]:
+                cumulative += drill_stats["rates"][material]
+                if rand <= cumulative:
+                    found_materials[material] += 1
+                    break
 
         # Atualizar materiais do usuário
         await db.execute('''
-            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita, beskar)
+            VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 sucatas = sucatas + excluded.sucatas,
                 cristal_foco = cristal_foco + excluded.cristal_foco,
-                dedlanita = dedlanita + excluded.dedlanita
+                dedlanita = dedlanita + excluded.dedlanita,
+                beskar = beskar + excluded.beskar
         ''', (ctx.author.id,
               found_materials["sucatas"],
               found_materials["cristal_foco"],
-              found_materials["dedlanita"]))
+              found_materials["dedlanita"],
+              found_materials["beskar"]))
 
         # Atualizar cooldown
         await db.execute('''
@@ -1586,7 +1729,8 @@ async def minerar(ctx):
         material_names = {
             "sucatas": "Sucatas",
             "cristal_foco": "Cristal de Foco",
-            "dedlanita": "Dedlanita"
+            "dedlanita": "Dedlanita",
+            "beskar": "Beskar"
         }
 
         for material, amount in found_materials.items():
@@ -1594,12 +1738,25 @@ async def minerar(ctx):
                 results.append(f"{amount}x {material_names[material]}")
 
         embed = discord.Embed(
-            title="⛏️ Mineração Concluída!",
+            title=f"⛏️ Mineração com {drill_name}",
             description=f"Você encontrou {total_items} itens: {', '.join(results)}",
             color=0x8B4513
         )
-        embed.set_footer(text="Próxima mineração disponível em 24 horas")
 
+        if drill_broken:
+            embed.add_field(
+                name="⚠️ Equipamento",
+                value=f"{drill_name} quebrou após o uso!",
+                inline=True
+            )
+        else:
+            embed.add_field(
+                name="🔧 Equipamento",
+                value=f"{drill_name} - Durabilidade: {new_durability}",
+                inline=True
+            )
+
+        embed.set_footer(text=f"Próxima mineração em {drill_stats['cooldown_hours']} horas")
         await ctx.send(embed=embed)
 
 # ==========================
@@ -1677,21 +1834,27 @@ async def desmanchar(ctx, *args):
         if original_price >= 3500:
             materials_gained["dedlanita"] = max(1, original_price // 2500)
 
+        # Beskar para itens extremamente caros
+        if original_price >= 6000:
+            materials_gained["beskar"] = max(1, original_price // 5000)
+
         # Remover item do inventário
         await db.execute("DELETE FROM inventory WHERE inventory_id = ?", (inventory_id,))
 
         # Adicionar materiais
         await db.execute('''
-            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita, beskar)
+            VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 sucatas = sucatas + excluded.sucatas,
                 cristal_foco = cristal_foco + excluded.cristal_foco,
-                dedlanita = dedlanita + excluded.dedlanita
+                dedlanita = dedlanita + excluded.dedlanita,
+                beskar = beskar + excluded.beskar
         ''', (ctx.author.id,
               materials_gained.get("sucatas", 0),
               materials_gained.get("cristal_foco", 0),
-              materials_gained.get("dedlanita", 0)))
+              materials_gained.get("dedlanita", 0),
+              materials_gained.get("beskar", 0)))
 
         await db.commit()
 
@@ -1702,7 +1865,8 @@ async def desmanchar(ctx, *args):
                 material_names = {
                     "sucatas": "Sucatas",
                     "cristal_foco": "Cristal de Foco",
-                    "dedlanita": "Dedlanita"
+                    "dedlanita": "Dedlanita",
+                    "beskar": "Beskar"
                 }
                 results.append(f"{amount}x {material_names[material]}")
 
@@ -2016,6 +2180,7 @@ material_data = {
     "cristal": {"db_col": "cristal_foco", "price": 350, "display_name": "Cristal de Foco"},
     "cristal de foco": {"db_col": "cristal_foco", "price": 350, "display_name": "Cristal de Foco"},
     "dedlanita": {"db_col": "dedlanita", "price": 600, "display_name": "Dedlanita"},
+    "beskar": {"db_col": "beskar", "price": 1200, "display_name": "Beskar"},
 }
 
 @bot.command(name="vender_material")
@@ -2386,152 +2551,266 @@ async def ranking(ctx):
     await ctx.send(embed=embed)
 
 # ==========================
-# AJUDA
+# AJUDA COM INTERFACE INTERATIVA
 # ==========================
+
+class AjudaView(View):
+    def __init__(self, ctx):
+        super().__init__(timeout=120)
+        self.ctx = ctx
+        self.current_category = "main"
+
+    async def update_help_message(self, interaction=None):
+        if self.current_category == "main":
+            embed = discord.Embed(
+                title="📚 Ajuda do Bot Star Wars RP",
+                description="Selecione uma categoria para ver os comandos específicos:",
+                color=0x00ff00
+            )
+            
+            embed.add_field(
+                name="📋 Categorias Disponíveis",
+                value=(
+                    "💰 **Economia** - Comandos de créditos e saldo\n"
+                    "🛒 **Loja & Inventário** - Compras, vendas e itens\n"
+                    "👤 **Perfil** - Customização do seu perfil\n"
+                    "🏆 **Rankings** - Competições e classificações\n"
+                    "🖤 **Contrabando** - Mineração e mercado negro\n"
+                    "🎴 **TCG** - Trading Card Game\n"
+                    "💰 **Mercado Cartas** - Compra e venda de cartas\n"
+                    "🔧 **Staff** - Comandos administrativos\n"
+                    "🏛️ **Facções** - Sistema de facções"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "economia":
+            embed = discord.Embed(title="💰 Economia", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!presença` - Resgate 100 CG do seu treino\n"
+                    "`!saldo [@usuário]` - Ver créditos galácticos\n"
+                    "`!transferir @usuário <quantidade>` - Transferir créditos\n"
+                    "`!ranking` - Ver ranking dos mais ricos"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "loja":
+            embed = discord.Embed(title="🛒 Loja & Inventário", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!loja` - Abre a loja com categorias interativas\n"
+                    "`!comprar <item> [quantidade]` - Comprar item na loja\n"
+                    "`!inventario [@usuário]` - Ver itens no inventário\n"
+                    "`!detalhes <item>` - Ver detalhes de um item específico\n"
+                    "`!usar <item> [ID]` - Usar um item do inventário\n"
+                    "`!reparar <item> [ID]` - Reparar um item quebrado\n"
+                    "`!vender <item> [ID]` - Vender um item do inventário\n"
+                    "`!descartar <item> [ID]` - Descartar um item"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "perfil":
+            embed = discord.Embed(title="👤 Perfil & Customização", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!perfil [@usuário]` - Ver perfil interativo personalizado\n"
+                    "`!setbio <texto>` - Definir biografia do perfil\n"
+                    "`!settitle <título>` - Definir título do perfil\n"
+                    "`!setfaction <facção>` - Definir facção\n"
+                    "`!setweapon <arma>` - Definir arma favorita\n"
+                    "`!setcolor <hex>` - Definir cor do perfil (ex: FF0000)"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "rankings":
+            embed = discord.Embed(title="🏆 Rankings de Competições", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!rankings [tipo]` - Ver rankings de competições\n"
+                    "**Tipos disponíveis:** corrida, sabre, sniper, blaster, all"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "contrabando":
+            embed = discord.Embed(title="🖤 Sistema de Contrabando", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!minerar [broca]` - Minerar materiais com equipamento\n"
+                    "`!desmanchar <item> [ID]` - Desmanchar itens quebrados\n"
+                    "`!mercado_negro [categoria]` - Ver mercado negro\n"
+                    "`!contrabando_vender <item> <sucatas> <cristal> [dedlanita] [beskar] [ID]`\n"
+                    "`!contrabando_comprar <ID>` - Comprar do mercado negro\n"
+                    "`!vender_material <material> <quantidade>` - Vender na loja"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "tcg":
+            embed = discord.Embed(title="🎴 TCG Star Wars Unlimited", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!booster [quantidade]` - Comprar 1-20 booster packs (450 CG cada)\n"
+                    "`!colecao [@usuário]` - Ver coleção de cartas (mostra IDs)\n"
+                    "`!carta <nome ou ID>` - Ver detalhes de uma carta específica\n"
+                    "`!trocar @usuário <meu_ID> <ID_dele>` - Propor troca usando IDs\n"
+                    "`!aceitar_troca` - Aceitar última proposta recebida\n"
+                    "`!rejeitar_troca` - Rejeitar última proposta recebida\n"
+                    "`!minhas_trocas` - Ver suas propostas pendentes"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "mercado_cartas":
+            embed = discord.Embed(title="💰 Mercado de Cartas", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!vender_carta <preço> <ID_carta>` - Colocar carta à venda usando ID\n"
+                    "`!mercado_cartas [raridade]` - Ver cartas à venda (mostra nomes + IDs)\n"
+                    "`!comprar_carta <Sale_ID>` - Comprar carta de outro jogador\n"
+                    "`!minhas_vendas` - Ver suas cartas à venda\n"
+                    "`!cancelar_venda <Sale_ID>` - Cancelar uma venda"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "staff":
+            embed = discord.Embed(title="🔧 Comandos Staff", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis:",
+                value=(
+                    "`!addcg @usuário <quantidade>` - Adicionar créditos\n"
+                    "`!removercg @usuário <quantidade>` - Remover créditos\n"
+                    "`!additem @usuário <item> [qtd]` - Adicionar item\n"
+                    "`!removeritem @usuário <item> [qtd]` - Remover item\n"
+                    "`!addvitoria @usuário <tipo> [qtd]` - Adicionar vitórias\n"
+                    "`!removervitoria @usuário <tipo> [qtd]` - Remover vitórias\n"
+                    "`!resetdb` - Resetar database principal\n"
+                    "`!reset_tcg_geral` - Resetar TODA database TCG (OWNER)\n"
+                    "`!reset_tcg_usuario @usuário` - Resetar TCG de um usuário"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "faccoes":
+            embed = discord.Embed(title="🏛️ Sistema de Facção", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Disponíveis (Staff/Líder/Vice-Líder):",
+                value=(
+                    "`!saldo_faccao [facção]` - Ver saldo de uma facção\n"
+                    "`!inventario_faccao [facção]` - Ver inventário de uma facção\n"
+                    "`!add_cg_faccao <facção> <qtd>` - Adicionar CG à facção\n"
+                    "`!add_material_faccao <facção> <material> <qtd>` - Adicionar material\n"
+                    "`!add_item_faccao <facção> <item> [qtd]` - Adicionar item\n"
+                    "`!remover_cg_faccao <facção> <qtd>` - Remover CG da facção\n"
+                    "`!remover_material_faccao <facção> <material> <qtd>` - Remover material\n"
+                    "`!remover_item_faccao <facção> <item> [qtd|ID]` - Remover item"
+                ),
+                inline=False
+            )
+
+        embed.set_footer(text="BOT DESENVOLVIDO POR: @OtisKun e está em estado BETA")
+
+        if interaction:
+            await interaction.response.edit_message(embed=embed, view=self)
+        else:
+            await self.ctx.send(embed=embed, view=self)
+
+    @discord.ui.button(label="🏠 Menu Principal", style=discord.ButtonStyle.secondary, row=0)
+    async def main_menu(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "main"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="💰 Economia", style=discord.ButtonStyle.primary, row=0)
+    async def economia_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "economia"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="🛒 Loja", style=discord.ButtonStyle.primary, row=0)
+    async def loja_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "loja"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="👤 Perfil", style=discord.ButtonStyle.primary, row=0)
+    async def perfil_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "perfil"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="🏆 Rankings", style=discord.ButtonStyle.success, row=1)
+    async def rankings_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "rankings"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="🖤 Contrabando", style=discord.ButtonStyle.success, row=1)
+    async def contrabando_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "contrabando"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="🎴 TCG", style=discord.ButtonStyle.success, row=1)
+    async def tcg_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "tcg"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="💰 Mercado Cartas", style=discord.ButtonStyle.success, row=1)
+    async def mercado_cartas_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "mercado_cartas"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="🔧 Staff", style=discord.ButtonStyle.danger, row=2)
+    async def staff_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "staff"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="🏛️ Facções", style=discord.ButtonStyle.danger, row=2)
+    async def faccoes_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "faccoes"
+        await self.update_help_message(interaction)
 
 @bot.command(name="ajuda")
 async def ajuda(ctx):
-    embed = discord.Embed(
-        title="📚 Ajuda do Bot Star Wars RP",
-        description="Comandos disponíveis organizados por categoria:",
-        color=0x00ff00
-    )
-
-    # Comandos básicos
-    embed.add_field(
-        name="💰 Economia",
-        value=(
-            "`!presença` - Resgate 100 CG do seu treino\n"
-            "`!saldo` - Ver seus créditos galácticos\n"
-            "`!transferir @usuário <quantidade>` - Transferir créditos\n"
-            "`!ranking` - Ver ranking dos mais ricos"
-        ),
-        inline=False
-    )
-
-    # Loja e inventário
-    embed.add_field(
-        name="🛒 Loja & Inventário",
-        value=(
-            "`!loja` - Abre a loja com categorias interativas\n"
-            "`!comprar <item> [quantidade]` - Comprar item na loja\n"
-            "`!inventario` - Ver seus itens\n"
-            "`!detalhes <item>` - Ver detalhes de um item específico\n"
-            "`!usar <item> [ID]` - Usar um item do inventário\n"
-            "`!reparar <item> [ID]` - Reparar um item quebrado\n"
-            "`!vender <item> [ID]` - Vender um item do inventário\n"
-            "`!descartar <item> [ID]` - Descartar um item"
-        ),
-        inline=False
-    )
-
-    # Sistema de perfil
-    embed.add_field(
-        name="👤 Perfil & Customização",
-        value=(
-            "`!perfil [@usuário]` - Ver perfil interativo personalizado\n"
-            "`!setbio <texto>` - Definir biografia do perfil\n"
-            "`!settitle <título>` - Definir título do perfil\n"
-            "`!setfaction <facção>` - Definir facção (República, Império, etc.)\n"
-            "`!setweapon <arma>` - Definir arma favorita\n"
-            "`!setcolor <hex>` - Definir cor do perfil (ex: FF0000)"
-        ),
-        inline=False
-    )
-
-    # Rankings de competição
-    embed.add_field(
-        name="🏆 Rankings de Competições",
-        value=(
-            "`!rankings [tipo]` - Ver rankings de competições\n"
-            "Tipos: corrida, sabre, sniper, blaster, all"
-        ),
-        inline=False
-    )
-
-    # Sistema de contrabando
-    embed.add_field(
-        name="🖤 Sistema de Contrabando",
-        value=(
-            "`!minerar` - Minerar materiais (cooldown 24h)\n"
-            "`!desmanchar <item> [ID]` - Desmanchar itens quebrados\n"
-            "`!mercado_negro [categoria]` - Ver mercado negro\n"
-            "`!contrabando_vender <item> <sucatas> <cristal> [dedlanita] [ID]`\n"
-            "`!contrabando_comprar <ID>` - Comprar do mercado negro\n"
-            "`!vender_material <material> <quantidade>` - Vender na loja"
-        ),
-        inline=False
-    )
-
-    # Sistema TCG
-    embed.add_field(
-        name="🎴 TCG Star Wars Unlimited",
-        value=(
-            "`!booster [quantidade]` - Comprar 1-20 booster packs (450 CG cada)\n"
-            "`!colecao [@usuário]` - Ver coleção de cartas (mostra IDs)\n"
-            "`!carta <nome ou ID>` - Ver detalhes de uma carta específica\n"
-            "`!trocar @usuário <meu_ID> <ID_dele>` - Propor troca usando IDs\n"
-            "`!aceitar_troca` - Aceitar última proposta recebida\n"
-            "`!rejeitar_troca` - Rejeitar última proposta recebida\n"
-            "`!minhas_trocas` - Ver suas propostas pendentes"
-        ),
-        inline=False
-    )
-
-    # Sistema de Venda de Cartas
-    embed.add_field(
-        name="💰 Mercado de Cartas",
-        value=(
-            "`!vender_carta <preço> <ID_carta>` - Colocar carta à venda usando ID\n"
-            "`!mercado_cartas [raridade]` - Ver cartas à venda (mostra nomes + IDs)\n"
-            "`!comprar_carta <Sale_ID>` - Comprar carta de outro jogador\n"
-            "`!minhas_vendas` - Ver suas cartas à venda\n"
-            "`!cancelar_venda <Sale_ID>` - Cancelar uma venda\n"
-        ),
-        inline=False
-    )
-
-    # Comandos staff
-    embed.add_field(
-        name="🔧 Comandos Staff",
-        value=(
-            "`!addcg @usuário <quantidade>` - Adicionar créditos\n"
-            "`!removercg @usuário <quantidade>` - Remover créditos\n"
-            "`!additem @usuário <item> [qtd]` - Adicionar item\n"
-            "`!removeritem @usuário <item> [qtd]` - Remover item\n"
-            "`!addvitoria @usuário <tipo> [qtd]` - Adicionar vitórias\n"
-            "`!removervitoria @usuário <tipo> [qtd]` - Remover vitórias\n"
-            "`!addsucata @usuário <qtd>` - Adicionar sucatas\n"
-            "`!addcristal @usuário <qtd>` - Adicionar cristal de foco\n"
-            "`!adddedlanita @usuário <qtd>` - Adicionar dedlanita\n"
-            "`!removersucata @usuário <qtd>` - Remover sucatas\n"
-            "`!removercristal @usuário <qtd>` - Remover cristal\n"
-            "`!removerdedlanita @usuário <qtd>` - Remover dedlanita\n"
-            "`!resetdb` - Resetar database principal\n"
-            "`!reset_tcg_geral` - Resetar TODA database TCG (OWNER)\n"
-            "`!reset_tcg_usuario @usuário` - Resetar TCG de um usuário"
-        ),
-        inline=False
-    )
-
-    # Sistema de Facção
-    embed.add_field(
-        name="🏛️ Sistema de Facção (Staff/Líder/Vice-Líder)",
-        value=(
-            "`!saldo_faccao [facção]` - Ver saldo de uma facção\n"
-            "`!inventario_faccao [facção]` - Ver inventário de uma facção\n"
-            "`!add_cg_faccao <facção> <qtd>` - Adicionar CG à facção\n"
-            "`!add_material_faccao <facção> <material> <qtd>` - Adicionar material\n"
-            "`!add_item_faccao <facção> <item> [qtd]` - Adicionar item\n"
-            "`!remover_cg_faccao <facção> <qtd>` - Remover CG da facção\n"
-            "`!remover_material_faccao <facção> <material> <qtd>` - Remover material\n"
-            "`!remover_item_faccao <facção> <item> [qtd|ID]` - Remover item"
-        ),
-        inline=False
-    )
-
-    embed.set_footer(text="BOT DESENVOLVIDO POR: @OtisKun e está em estado BETA")
-    await ctx.send(embed=embed)
+    view = AjudaView(ctx)
+    await view.update_help_message()
 
 # ==========================
 # SISTEMA DE FACÇÃO
