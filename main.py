@@ -647,12 +647,27 @@ async def comprar(ctx, *, args: str):
     item_name = item_name.strip()
 
     async with aiosqlite.connect(DB_PATH) as db:
+        # Primeiro tentar busca exata
         cursor = await db.execute("SELECT current_stock, price, durability, user_limit, category FROM shop_stock WHERE item_name = ?", (item_name,))
         item = await cursor.fetchone()
 
+        # Se não encontrou, tentar busca parcial (case-insensitive)
         if not item:
-            await ctx.send("❌ Item não encontrado na loja!")
-            return
+            cursor = await db.execute("SELECT current_stock, price, durability, user_limit, category, item_name FROM shop_stock WHERE LOWER(item_name) LIKE LOWER(?)", (f"%{item_name}%",))
+            partial_matches = await cursor.fetchall()
+            
+            if len(partial_matches) == 1:
+                # Encontrou uma correspondência única
+                item = partial_matches[0][:5]  # Pegar apenas os primeiros 5 campos
+                item_name = partial_matches[0][5]  # Atualizar o nome correto
+            elif len(partial_matches) > 1:
+                # Múltiplas correspondências, mostrar opções
+                matches_text = "\n".join([f"• {match[5]}" for match in partial_matches[:10]])
+                await ctx.send(f"❌ Múltiplos itens encontrados. Seja mais específico:\n{matches_text}")
+                return
+            else:
+                await ctx.send(f"❌ Item '{item_name}' não encontrado na loja! Use `!loja` para ver itens disponíveis.")
+                return
 
         stock, price, durability, user_limit, category = item
 
@@ -1030,8 +1045,8 @@ async def usar(ctx, *args):
         item = await cursor.fetchone()
 
         if not item:
-            # Tentar encontrar itens semelhantes se a correspondência exata falhar
-            cursor = await db.execute("SELECT inventory_id, item_name, durability FROM inventory WHERE user_id = ? AND item_name LIKE ? ORDER BY inventory_id LIMIT 1", (ctx.author.id, f"%{item_name}%"))
+            # Tentar encontrar itens semelhantes se a correspondência exata falhar (case-insensitive)
+            cursor = await db.execute("SELECT inventory_id, item_name, durability FROM inventory WHERE user_id = ? AND LOWER(item_name) LIKE LOWER(?) ORDER BY inventory_id LIMIT 1", (ctx.author.id, f"%{item_name}%"))
             item = await cursor.fetchone()
 
             if not item:
@@ -1092,11 +1107,11 @@ async def reparar(ctx, *args):
         item = await cursor.fetchone()
 
         if not item:
-            # tentar encontrar itens semelhantes se a correspondência exata falhar
+            # tentar encontrar itens semelhantes se a correspondência exata falhar (case-insensitive)
             if inventory_id:
-                cursor = await db.execute("SELECT inventory_id, item_name, durability, repair_count FROM inventory WHERE user_id = ? AND item_name LIKE ? AND inventory_id = ?", (ctx.author.id, f"%{item_name}%", inventory_id))
+                cursor = await db.execute("SELECT inventory_id, item_name, durability, repair_count FROM inventory WHERE user_id = ? AND LOWER(item_name) LIKE LOWER(?) AND inventory_id = ?", (ctx.author.id, f"%{item_name}%", inventory_id))
             else:
-                cursor = await db.execute("SELECT inventory_id, item_name, durability, repair_count FROM inventory WHERE user_id = ? AND item_name LIKE ? ORDER BY inventory_id LIMIT 1", (ctx.author.id, f"%{item_name}%"))
+                cursor = await db.execute("SELECT inventory_id, item_name, durability, repair_count FROM inventory WHERE user_id = ? AND LOWER(item_name) LIKE LOWER(?) ORDER BY inventory_id LIMIT 1", (ctx.author.id, f"%{item_name}%"))
 
             item = await cursor.fetchone()
 
@@ -2542,11 +2557,11 @@ async def vender(ctx, *args):
         item = await cursor.fetchone()
 
         if not item:
-            # Try to find similar items if exact match fails
+            # Try to find similar items if exact match fails (case-insensitive)
             if inventory_id:
-                cursor = await db.execute("SELECT inventory_id, item_name, durability FROM inventory WHERE user_id = ? AND item_name LIKE ? AND inventory_id = ?", (ctx.author.id, f"%{item_name}%", inventory_id))
+                cursor = await db.execute("SELECT inventory_id, item_name, durability FROM inventory WHERE user_id = ? AND LOWER(item_name) LIKE LOWER(?) AND inventory_id = ?", (ctx.author.id, f"%{item_name}%", inventory_id))
             else:
-                cursor = await db.execute("SELECT inventory_id, item_name, durability FROM inventory WHERE user_id = ? AND item_name LIKE ? ORDER BY inventory_id LIMIT 1", (ctx.author.id, f"%{item_name}%"))
+                cursor = await db.execute("SELECT inventory_id, item_name, durability FROM inventory WHERE user_id = ? AND LOWER(item_name) LIKE LOWER(?) ORDER BY inventory_id LIMIT 1", (ctx.author.id, f"%{item_name}%"))
 
             item = await cursor.fetchone()
 
