@@ -72,22 +72,32 @@ shop_items = [
     ("Carteira de Especialista", "Extra", 2, 1, 4000, 6),
     ("Carteira de Piloto", "Extra", 2, 1, 5000, 3),
     ("Carteira de Especialista Médico", "Extra", 2, 1, 3700, 3),
-    
+
     # Materiais (só podem ser vendidos, não comprados)
     ("Sucatas", "Material", 0, None, 100, 0),
     ("Cristal de Foco", "Material", 0, None, 350, 0),
     ("Dedlanita", "Material", 0, None, 600, 0),
-    ("Beskar", "Material", 0, None, 1200, 0),
-    
-    # Itens Consumíveis (podem ser comprados infinitamente)
-    ("Broca Lvl 0", "Consumíveis", 999, None, 350, 3),
-    ("Broca Lvl 1", "Consumíveis", 999, None, 850, 6),
-    ("Broca Lvl 2", "Consumíveis", 999, None, 1500, 10),
-    ("Broca Lvl 3", "Consumíveis", 999, None, 2500, 15),
-    ("Broca Lvl 4", "Consumíveis", 999, None, 4000, 22),
-    ("Broca Lvl 5", "Consumíveis", 999, None, 6000, 30),
-    ("Broca Lvl 6", "Consumíveis", 999, None, 8500, 40),
-    ("Broca Lvl 7", "Consumíveis", 999, None, 12000, 55),
+    # Beskar removido
+
+    # Itens Consumíveis (serão movidos para Ferramentas)
+    # ("Broca Lvl 0", "Consumíveis", 999, None, 350, 3),
+    # ("Broca Lvl 1", "Consumíveis", 999, None, 850, 6),
+    # ("Broca Lvl 2", "Consumíveis", 999, None, 1500, 10),
+    # ("Broca Lvl 3", "Consumíveis", 999, None, 2500, 15),
+    # ("Broca Lvl 4", "Consumíveis", 999, None, 4000, 22),
+    # ("Broca Lvl 5", "Consumíveis", 999, None, 6000, 30),
+    # ("Broca Lvl 6", "Consumíveis", 999, None, 8500, 40),
+    # ("Broca Lvl 7", "Consumíveis", 999, None, 12000, 55),
+
+    # Ferramentas (brocas)
+    ("Broca Lvl 0", "Ferramentas", 999, None, 350, 3),
+    ("Broca Lvl 1", "Ferramentas", 999, None, 850, 6),
+    ("Broca Lvl 2", "Ferramentas", 999, None, 1500, 10),
+    ("Broca Lvl 3", "Ferramentas", 999, None, 2500, 15),
+    ("Broca Lvl 4", "Ferramentas", 999, None, 4000, 22),
+    ("Broca Lvl 5", "Ferramentas", 999, None, 6000, 30),
+    ("Broca Lvl 6", "Ferramentas", 999, None, 8500, 40),
+    ("Broca Lvl 7", "Ferramentas", 999, None, 12000, 55),
 ]
 
 # ==========================
@@ -281,10 +291,12 @@ async def init_main_db():
 
         if count == 0:
             for item in shop_items:
-                await db.execute('''
-                    INSERT INTO shop_stock (item_name, current_stock, max_stock, category, price, durability, user_limit)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                ''', (item[0], item[2], item[2], item[1], item[4], item[5], item[3]))
+                # Certifique-se de que o Beskar não seja inserido
+                if item[0] != "Beskar":
+                    await db.execute('''
+                        INSERT INTO shop_stock (item_name, current_stock, max_stock, category, price, durability, user_limit)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ''', (item[0], item[2], item[2], item[1], item[4], item[5], item[3]))
 
         # Inicializar facções se vazias
         factions = ["República", "Império", "Separatistas", "Resistência", "Primeira Ordem", "Jedi", "Sith", "Mandalorianos", "Neutro"]
@@ -575,12 +587,14 @@ class LojaView(View):
             return
         await self.update_message(interaction, "extra", 1)
 
-    @discord.ui.button(label="Consumíveis", style=discord.ButtonStyle.success)
-    async def consumiveis_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+    @discord.ui.button(label="Ferramentas", style=discord.ButtonStyle.success)
+    async def ferramentas_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != self.ctx.author.id:
             await interaction.response.send_message("Não foi você quem abriu a loja, utilize !loja e para de xeretar a dos outros.", ephemeral=True)
             return
-        await self.update_message(interaction, "consumíveis", 1)
+        await self.update_message(interaction, "ferramentas", 1)
+
+    # Botão de consumíveis removido conforme solicitado
 
     @discord.ui.button(label="<<", style=discord.ButtonStyle.secondary)
     async def prev_page(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -686,8 +700,8 @@ async def comprar(ctx, *, args: str):
             await ctx.send("❌ Limite semanal de táticos excedido (1 por semana)!")
             return
 
-        # Limites inventário por categoria (Consumíveis não têm limite)
-        if category not in ["Consumíveis", "Consumível"]:
+        # Limites inventário por categoria (Ferramentas não têm limite de inventário, apenas limite de compra)
+        if category not in ["Ferramentas", "Ferramenta"]: # Ajuste para a nova categoria
             cursor = await db.execute("SELECT item_name, category FROM inventory WHERE user_id = ?", (ctx.author.id,))
             inv_items = await cursor.fetchall()
             category_count = defaultdict(int)
@@ -761,7 +775,7 @@ async def inventario(ctx, member: discord.Member = None):
         category_count[category] += 1
 
     # Limite de Categoria
-    limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999, "Consumível": 999, "Consumíveis": 999}
+    limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999, "Ferramentas": 999} # Atualizado para Ferramentas
 
     embed = discord.Embed(
         title=f"📦 Inventário de {target.name}",
@@ -770,8 +784,8 @@ async def inventario(ctx, member: discord.Member = None):
 
     # Adicionar uso de slots
     usage_text = []
-    for category in ["Arma", "Suporte", "Tático", "Extra", "Consumíveis"]:
-        used = category_count.get(category, 0) + category_count.get("Consumível", 0) if category == "Consumíveis" else category_count.get(category, 0)
+    for category in ["Arma", "Suporte", "Tático", "Extra", "Ferramentas"]: # Atualizado para Ferramentas
+        used = category_count.get(category, 0)
         max_slots = limits[category]
         if max_slots == 999:
             usage_text.append(f"**{category}**: {used}")
@@ -786,9 +800,9 @@ async def inventario(ctx, member: discord.Member = None):
 
     # Mostrar broca equipada se houver
     cursor = await db.execute("""
-        SELECT e.drill_name, i.durability 
-        FROM equipped_drills e 
-        JOIN inventory i ON e.inventory_id = i.inventory_id 
+        SELECT e.drill_name, i.durability
+        FROM equipped_drills e
+        JOIN inventory i ON e.inventory_id = i.inventory_id
         WHERE e.user_id = ?
     """, (target.id,))
     equipped_drill = await cursor.fetchone()
@@ -1264,7 +1278,7 @@ class ProfileView(View):
 
             # Estatísticas do inventário
             inventory_text = []
-            for category in ["Arma", "Suporte", "Tático", "Extra"]:
+            for category in ["Arma", "Suporte", "Tático", "Extra", "Ferramentas"]: # Atualizado para Ferramentas
                 count = inventory_stats.get(category, 0)
                 inventory_text.append(f"**{category}**: {count}")
 
@@ -1657,7 +1671,9 @@ async def equipar_broca(ctx, *, drill_name: str):
 async def broca_equipada(ctx):
     """Ver qual broca está equipada"""
     async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT e.drill_name, i.durability FROM equipped_drills e JOIN inventory i ON e.inventory_id = i.inventory_id WHERE e.user_id = ?", (ctx.author.id,))
+        cursor = await db.execute("""
+            SELECT e.drill_name, i.durability FROM equipped_drills e JOIN inventory i ON e.inventory_id = i.inventory_id WHERE e.user_id = ?
+        """, (ctx.author.id,))
         equipped = await cursor.fetchone()
 
         if not equipped:
@@ -1722,7 +1738,7 @@ async def minerar(ctx, *, drill_name: str = None):
 
             # Encontrar apenas sucatas
             found_sucatas = random.randint(1, 2)
-            
+
             await db.execute('''
                 INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita, beskar)
                 VALUES (?, ?, 0, 0, 0)
@@ -1759,9 +1775,9 @@ async def minerar(ctx, *, drill_name: str = None):
         else:
             # Usar broca equipada
             cursor = await db.execute("""
-                SELECT e.inventory_id, i.durability, e.drill_name 
-                FROM equipped_drills e 
-                JOIN inventory i ON e.inventory_id = i.inventory_id 
+                SELECT e.inventory_id, i.durability, e.drill_name
+                FROM equipped_drills e
+                JOIN inventory i ON e.inventory_id = i.inventory_id
                 WHERE e.user_id = ? AND i.durability > 0
             """, (ctx.author.id,))
             equipped_drill = await cursor.fetchone()
@@ -2004,7 +2020,7 @@ async def desmanchar(ctx, *args):
 @bot.command(name="contrabando_vender")
 async def contrabando_vender(ctx, *args):
     if len(args) < 3:
-        await ctx.send("❌ Uso: `!contrabando_vender <item> <sucatas> <cristal_foco> [dedlanita] [ID]`")
+        await ctx.send("❌ Uso: `!contrabando_vender <item> <sucatas> <cristal> [dedlanita] [ID]`")
         return
 
     # Parse argumentos
@@ -2686,7 +2702,7 @@ class AjudaView(View):
                 description="Selecione uma categoria para ver os comandos específicos:",
                 color=0x00ff00
             )
-            
+
             embed.add_field(
                 name="📋 Categorias Disponíveis",
                 value=(
@@ -2703,7 +2719,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "economia":
             embed = discord.Embed(title="💰 Economia", color=0x00ff00)
             embed.add_field(
@@ -2716,7 +2732,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "loja":
             embed = discord.Embed(title="🛒 Loja & Inventário", color=0x00ff00)
             embed.add_field(
@@ -2733,7 +2749,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "perfil":
             embed = discord.Embed(title="👤 Perfil & Customização", color=0x00ff00)
             embed.add_field(
@@ -2748,7 +2764,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "rankings":
             embed = discord.Embed(title="🏆 Rankings de Competições", color=0x00ff00)
             embed.add_field(
@@ -2759,7 +2775,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "contrabando":
             embed = discord.Embed(title="🖤 Sistema de Contrabando & Mineração", color=0x00ff00)
             embed.add_field(
@@ -2782,7 +2798,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "tcg":
             embed = discord.Embed(title="🎴 TCG Star Wars Unlimited", color=0x00ff00)
             embed.add_field(
@@ -2798,7 +2814,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "mercado_cartas":
             embed = discord.Embed(title="💰 Mercado de Cartas", color=0x00ff00)
             embed.add_field(
@@ -2812,7 +2828,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "staff":
             embed = discord.Embed(title="🔧 Comandos Staff", color=0x00ff00)
             embed.add_field(
@@ -2842,7 +2858,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "utilitarios":
             embed = discord.Embed(title="⚙️ Comandos Utilitários", color=0x00ff00)
             embed.add_field(
@@ -2856,7 +2872,7 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-            
+
         elif self.current_category == "faccoes":
             embed = discord.Embed(title="🏛️ Sistema de Facção", color=0x00ff00)
             embed.add_field(
@@ -3078,7 +3094,7 @@ async def inventario_faccao(ctx, faction_name: str = None):
 
     # Add category usage summary
     usage_text = []
-    for category in ["Arma", "Suporte", "Tático", "Extra"]:
+    for category in ["Arma", "Suporte", "Tático", "Extra"]: # Sem Ferramentas aqui pois não é slot limitado
         used = category_count.get(category, 0)
         usage_text.append(f"**{category}**: {used}")
 
@@ -3598,8 +3614,8 @@ async def comprar_booster(ctx, quantidade: int = 1):
         # Para múltiplos boosters, mostrar resumo
         card_summary = {}
         rarity_counts = {"Common": 0, "Uncommon": 0, "Rare": 0, "Legendary": 0}
-        new_count = 0
-        repeated_count = 0
+        new_cards = 0
+        repeated_cards = 0
 
         for card_id, is_new, _ in all_pulled_cards:
             card_data = get_card_by_id(card_id)
@@ -3609,9 +3625,9 @@ async def comprar_booster(ctx, quantidade: int = 1):
 
                 rarity_counts[rarity] += 1
                 if is_new:
-                    new_count += 1
+                    new_cards += 1
                 else:
-                    repeated_count += 1
+                    repeated_cards += 1
 
                 if card_name in card_summary:
                     card_summary[card_name] += 1
@@ -3629,7 +3645,7 @@ async def comprar_booster(ctx, quantidade: int = 1):
         rarity_stats = []
         for rarity, count in rarity_counts.items():
             if count > 0:
-                rarity_stats.append(f"{rarity_emoji[rarity]} {count} {rarity}")
+                rarity_stats.append(f"{rarity_emoji[rarity]} {count}")
 
         embed.add_field(
             name="📊 Por Raridade",
@@ -3639,7 +3655,7 @@ async def comprar_booster(ctx, quantidade: int = 1):
 
         embed.add_field(
             name="📈 Novas vs Repetidas",
-            value=f"🆕 Novas: {new_count}\n🔄 Repetidas: {repeated_count}",
+            value=f"🆕 Novas: {new_cards}\n🔄 Repetidas: {repeated_cards}",
             inline=True
         )
 
@@ -4586,14 +4602,14 @@ async def ver_carta(ctx, *, search_term: str):
     # Cores por raridade
     rarity_colors = {
         "Common": 0x808080,     # Cinza
-        "Uncommon": 0x00ff00,   # Verde  
+        "Uncommon": 0x00ff00,   # Verde
         "Rare": 0x0099ff,       # Azul
         "Legendary": 0xff6600   # Laranja
     }
 
     rarity_emoji = {
         "Common": "⚪",
-        "Uncommon": "🟢", 
+        "Uncommon": "🟢",
         "Rare": "🔵",
         "Legendary": "🟠"
     }
@@ -4616,7 +4632,7 @@ async def ver_carta(ctx, *, search_term: str):
         stats_text += f"\n**Poder:** {card_data['power']}⚔️\n**HP:** {card_data['hp']}❤️"
 
     embed.add_field(
-        name="⚡ Estatísticas", 
+        name="⚡ Estatísticas",
         value=stats_text,
         inline=True
     )
@@ -4637,15 +4653,15 @@ async def ver_carta(ctx, *, search_term: str):
         )
 
     # Descrição da carta
-    if card_data.get('description'):
-        description = card_data['description']
-        if len(description) > 1024:
-            description = description[:1020] + "..."
-        embed.add_field(
-            name="📜 Descrição",
-            value=description,
-            inline=False
-        )
+    ifcard_data.get('description'):
+            description = card_data['description']
+            if len(description) > 1024:
+                description = description[:1020] + "..."
+            embed.add_field(
+                name="📜 Descrição",
+                value=description,
+                inline=False
+            )
 
     await ctx.send(embed=embed)
 
