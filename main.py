@@ -72,21 +72,22 @@ shop_items = [
     ("Carteira de Especialista", "Extra", 2, 1, 4000, 6),
     ("Carteira de Piloto", "Extra", 2, 1, 5000, 3),
     ("Carteira de Especialista Médico", "Extra", 2, 1, 3700, 3),
-
+    
     # Materiais (só podem ser vendidos, não comprados)
     ("Sucatas", "Material", 0, None, 100, 0),
     ("Cristal de Foco", "Material", 0, None, 350, 0),
     ("Dedlanita", "Material", 0, None, 600, 0),
+    ("Beskar", "Material", 0, None, 1200, 0),
     
     # Itens Consumíveis (podem ser comprados infinitamente)
-    ("Broca Lvl 0", "Consumível", 999, None, 350, 3),
-    ("Broca Lvl 1", "Consumível", 999, None, 850, 6),
-    ("Broca Lvl 2", "Consumível", 999, None, 1500, 10),
-    ("Broca Lvl 3", "Consumível", 999, None, 2500, 15),
-    ("Broca Lvl 4", "Consumível", 999, None, 4000, 22),
-    ("Broca Lvl 5", "Consumível", 999, None, 6000, 30),
-    ("Broca Lvl 6", "Consumível", 999, None, 8500, 40),
-    ("Broca Lvl 7", "Consumível", 999, None, 12000, 55),
+    ("Broca Lvl 0", "Consumíveis", 999, None, 350, 3),
+    ("Broca Lvl 1", "Consumíveis", 999, None, 850, 6),
+    ("Broca Lvl 2", "Consumíveis", 999, None, 1500, 10),
+    ("Broca Lvl 3", "Consumíveis", 999, None, 2500, 15),
+    ("Broca Lvl 4", "Consumíveis", 999, None, 4000, 22),
+    ("Broca Lvl 5", "Consumíveis", 999, None, 6000, 30),
+    ("Broca Lvl 6", "Consumíveis", 999, None, 8500, 40),
+    ("Broca Lvl 7", "Consumíveis", 999, None, 12000, 55),
 ]
 
 # ==========================
@@ -579,7 +580,7 @@ class LojaView(View):
         if interaction.user.id != self.ctx.author.id:
             await interaction.response.send_message("Não foi você quem abriu a loja, utilize !loja e para de xeretar a dos outros.", ephemeral=True)
             return
-        await self.update_message(interaction, "consumível", 1)
+        await self.update_message(interaction, "consumíveis", 1)
 
     @discord.ui.button(label="<<", style=discord.ButtonStyle.secondary)
     async def prev_page(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -686,7 +687,7 @@ async def comprar(ctx, *, args: str):
             return
 
         # Limites inventário por categoria (Consumíveis não têm limite)
-        if category != "Consumível":
+        if category not in ["Consumíveis", "Consumível"]:
             cursor = await db.execute("SELECT item_name, category FROM inventory WHERE user_id = ?", (ctx.author.id,))
             inv_items = await cursor.fetchall()
             category_count = defaultdict(int)
@@ -760,7 +761,7 @@ async def inventario(ctx, member: discord.Member = None):
         category_count[category] += 1
 
     # Limite de Categoria
-    limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999, "Consumível": 999}
+    limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999, "Consumível": 999, "Consumíveis": 999}
 
     embed = discord.Embed(
         title=f"📦 Inventário de {target.name}",
@@ -769,8 +770,8 @@ async def inventario(ctx, member: discord.Member = None):
 
     # Adicionar uso de slots
     usage_text = []
-    for category in ["Arma", "Suporte", "Tático", "Extra", "Consumível"]:
-        used = category_count.get(category, 0)
+    for category in ["Arma", "Suporte", "Tático", "Extra", "Consumíveis"]:
+        used = category_count.get(category, 0) + category_count.get("Consumível", 0) if category == "Consumíveis" else category_count.get(category, 0)
         max_slots = limits[category]
         if max_slots == 999:
             usage_text.append(f"**{category}**: {used}")
@@ -2696,6 +2697,7 @@ class AjudaView(View):
                     "🖤 **Contrabando** - Mineração e mercado negro\n"
                     "🎴 **TCG** - Trading Card Game\n"
                     "💰 **Mercado Cartas** - Compra e venda de cartas\n"
+                    "⚙️ **Utilitários** - Comandos úteis gerais\n"
                     "🔧 **Staff** - Comandos administrativos\n"
                     "🏛️ **Facções** - Sistema de facções"
                 ),
@@ -2759,18 +2761,24 @@ class AjudaView(View):
             )
             
         elif self.current_category == "contrabando":
-            embed = discord.Embed(title="🖤 Sistema de Contrabando", color=0x00ff00)
+            embed = discord.Embed(title="🖤 Sistema de Contrabando & Mineração", color=0x00ff00)
             embed.add_field(
-                name="Comandos Disponíveis:",
+                name="Comandos de Mineração:",
                 value=(
                     "`!minerar [broca]` - Minerar materiais (usa broca equipada se não especificar)\n"
                     "`!equiparbroca <nome>` - Equipar uma broca para uso automático\n"
                     "`!broca_equipada` - Ver qual broca está equipada\n"
-                    "`!desmanchar <item> [ID]` - Desmanchar itens quebrados\n"
+                    "`!desmanchar <item> [ID]` - Desmanchar itens quebrados por materiais"
+                ),
+                inline=False
+            )
+            embed.add_field(
+                name="Comandos de Mercado:",
+                value=(
                     "`!mercado_negro [categoria]` - Ver mercado negro\n"
-                    "`!contrabando_vender <item> <sucatas> <cristal> [dedlanita] [beskar] [ID]`\n"
+                    "`!contrabando_vender <item> <sucatas> <cristal> [dedlanita] [ID]` - Vender no mercado negro\n"
                     "`!contrabando_comprar <ID>` - Comprar do mercado negro\n"
-                    "`!vender_material <material> <quantidade>` - Vender na loja"
+                    "`!vender_material <material> <quantidade>` - Vender materiais na loja oficial"
                 ),
                 inline=False
             )
@@ -2808,17 +2816,43 @@ class AjudaView(View):
         elif self.current_category == "staff":
             embed = discord.Embed(title="🔧 Comandos Staff", color=0x00ff00)
             embed.add_field(
-                name="Comandos Disponíveis:",
+                name="Gestão de Usuários:",
                 value=(
                     "`!addcg @usuário <quantidade>` - Adicionar créditos\n"
                     "`!removercg @usuário <quantidade>` - Remover créditos\n"
-                    "`!additem @usuário <item> [qtd]` - Adicionar item\n"
-                    "`!removeritem @usuário <item> [qtd]` - Remover item\n"
-                    "`!addvitoria @usuário <tipo> [qtd]` - Adicionar vitórias\n"
-                    "`!removervitoria @usuário <tipo> [qtd]` - Remover vitórias\n"
-                    "`!resetdb` - Resetar database principal\n"
+                    "`!additem @usuário <item> [qtd]` - Adicionar item ao inventário\n"
+                    "`!removeritem @usuário <item> [qtd]` - Remover item do inventário"
+                ),
+                inline=False
+            )
+            embed.add_field(
+                name="Sistema de Rankings:",
+                value=(
+                    "`!addvitoria @usuário <tipo> [qtd]` - Adicionar vitórias (corrida, sabre, sniper, blaster)\n"
+                    "`!removervitoria @usuário <tipo> [qtd]` - Remover vitórias"
+                ),
+                inline=False
+            )
+            embed.add_field(
+                name="Administração Avançada:",
+                value=(
+                    "`!resetdb` - Resetar database principal (OWNER)\n"
                     "`!reset_tcg_geral` - Resetar TODA database TCG (OWNER)\n"
-                    "`!reset_tcg_usuario @usuário` - Resetar TCG de um usuário"
+                    "`!reset_tcg_usuario @usuário` - Resetar TCG de um usuário específico"
+                ),
+                inline=False
+            )
+            
+        elif self.current_category == "utilitarios":
+            embed = discord.Embed(title="⚙️ Comandos Utilitários", color=0x00ff00)
+            embed.add_field(
+                name="Comandos Gerais:",
+                value=(
+                    "`!ranking` - Ver ranking dos usuários mais ricos\n"
+                    "`!usar <item> [ID]` - Usar um item do inventário\n"
+                    "`!vender <item> [ID]` - Vender item de volta para a loja\n"
+                    "`!reparar <item> [ID]` - Reparar um item quebrado\n"
+                    "`!descartar <item> [ID]` - Descartar um item permanentemente"
                 ),
                 inline=False
             )
@@ -2826,10 +2860,16 @@ class AjudaView(View):
         elif self.current_category == "faccoes":
             embed = discord.Embed(title="🏛️ Sistema de Facção", color=0x00ff00)
             embed.add_field(
-                name="Comandos Disponíveis (Staff/Líder/Vice-Líder):",
+                name="Visualização (Todos):",
                 value=(
                     "`!saldo_faccao [facção]` - Ver saldo de uma facção\n"
-                    "`!inventario_faccao [facção]` - Ver inventário de uma facção\n"
+                    "`!inventario_faccao [facção]` - Ver inventário de uma facção"
+                ),
+                inline=False
+            )
+            embed.add_field(
+                name="Gestão (Staff/Líder/Vice-Líder):",
+                value=(
                     "`!add_cg_faccao <facção> <qtd>` - Adicionar CG à facção\n"
                     "`!add_material_faccao <facção> <material> <qtd>` - Adicionar material\n"
                     "`!add_item_faccao <facção> <item> [qtd]` - Adicionar item\n"
@@ -2917,6 +2957,14 @@ class AjudaView(View):
             await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
             return
         self.current_category = "staff"
+        await self.update_help_message(interaction)
+
+    @discord.ui.button(label="⚙️ Utilitários", style=discord.ButtonStyle.secondary, row=2)
+    async def utilitarios_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Este não é seu menu de ajuda!", ephemeral=True)
+            return
+        self.current_category = "utilitarios"
         await self.update_help_message(interaction)
 
     @discord.ui.button(label="🏛️ Facções", style=discord.ButtonStyle.danger, row=2)
