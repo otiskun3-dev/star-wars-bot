@@ -478,6 +478,218 @@ async def saldo(ctx, member: discord.Member = None):
 
 from discord.ui import View, Button
 
+class ItemSelectionView(View):
+    def __init__(self, ctx, matches, quantity):
+        super().__init__(timeout=60)
+        self.ctx = ctx
+        self.matches = matches  # Lista de tuplas com dados dos itens
+        self.quantity = quantity
+        
+        # Adicionar botões numerados baseado no número de matches (máximo 10)
+        for i in range(min(len(matches), 10)):
+            button = Button(
+                label=str(i + 1),
+                style=discord.ButtonStyle.primary,
+                custom_id=f"select_{i}"
+            )
+            button.callback = self.create_callback(i)
+            self.add_item(button)
+            
+        # Adicionar botão de cancelar
+        cancel_button = Button(
+            label="❌ Cancelar",
+            style=discord.ButtonStyle.danger,
+            custom_id="cancel"
+        )
+        cancel_button.callback = self.cancel_callback
+        self.add_item(cancel_button)
+    
+    def create_callback(self, index):
+        async def callback(interaction):
+            if interaction.user.id != self.ctx.author.id:
+                await interaction.response.send_message("Esta não é sua seleção!", ephemeral=True)
+                return
+            
+            # Pegar o item selecionado
+            selected_match = self.matches[index]
+            stock, price, durability, user_limit, category, item_name = selected_match
+            
+            # Executar a lógica de compra
+            await self.process_purchase(interaction, item_name, stock, price, durability, user_limit, category)
+        
+        return callback
+    
+    async def cancel_callback(self, interaction):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Esta não é sua seleção!", ephemeral=True)
+            return
+        
+        embed = discord.Embed(
+            title="❌ Compra Cancelada",
+            description="A seleção foi cancelada.",
+            color=0xff0000
+        )
+        await interaction.response.edit_message(embed=embed, view=None)
+    
+    async def process_purchase(self, interaction, item_name, stock, price, durability, user_limit, category):
+        async with aiosqlite.connect(DB_PATH) as db:
+            # Verificar se ainda há estoque (pode ter mudado)
+            cursor = await db.execute("SELECT current_stock FROM shop_stock WHERE item_name = ?", (item_name,))
+            current_stock_check = await cursor.fetchone()
+            
+            if not current_stock_check or current_stock_check[0] < self.quantity:
+                embed = discord.Embed(
+                    title="❌ Estoque Insuficiente",
+                    description=f"O estoque de {item_name} mudou. Estoque atual: {current_stock_check[0] if current_stock_check else 0}",
+                    color=0xff0000
+                )
+                await interaction.response.edit_message(embed=embed, view=None)
+                return
+            
+            # Verificar materiais não podem ser comprados
+            if category == "Material":
+                embed = discord.Embed(
+                    title="❌ Item Não Comprável",
+                    description="Materiais não podem ser comprados diretamente! Use `!minerar` ou `!desmanchar` para obtê-los.",
+                    color=0xff0000
+                )
+                await interaction.response.edit_message(embed=embed, view=None)
+                return
+            
+            # Verificar limite por usuário
+            if user_limit:
+                cursor = await db.execute(
+                    "SELECT COUNT(*) FROM inventory WHERE user_id = ? AND item_name = ?", (self.ctx.author.id, item_name))
+                owned_q = await cursor.fetchone()
+                owned_q = owned_q[0] if owned_q else 0
+
+                if owned_q + self.quantity > user_limit:
+                    embed = discord.Embed(
+                        title="❌ Limite Excedido",
+                        description=f"Limite de {user_limit} deste item por pessoa excedido!",
+                        color=0xff0000
+                    )
+                    await interaction.response.edit_message(embed=embed, view=None)
+                    return
+
+            # Verificar limite semanal por categoria
+            current_week = datetime.datetime.utcnow().strftime("%Y-%W")
+            await db.execute('''
+                INSERT INTO weekly_tracking(user_id, week) VALUES (?, ?)
+                ON CONFLICT(user_id, week) DO NOTHING
+            ''', (self.ctx.author.id, current_week))
+
+            cursor = await db.execute('''
+                SELECT weapons_bought, support_bought, tactical_bought FROM weekly_tracking WHERE user_id = ? AND week = ?
+            ''', (self.ctx.author.id, current_week))
+            weekly_data = await cursor.fetchone()
+            weapons_bought, support_bought, tactical_bought = weekly_data or (0, 0, 0)
+
+            if category == "Arma" and weapons_bought + self.quantity > 3:
+                embed = discord.Embed(
+                    title="❌ Limite Semanal Excedido",
+                    description="Limite semanal de armas excedido (3 por semana)!",
+                    color=0xff0000
+                )
+                await interaction.response.edit_message(embed=embed, view=None)
+                return
+            if category == "Suporte" and support_bought + self.quantity > 1:
+                embed = discord.Embed(
+                    title="❌ Limite Semanal Excedido",
+                    description="Limite semanal de suporte excedido (1 por semana)!",
+                    color=0xff0000
+                )
+                await interaction.response.edit_message(embed=embed, view=None)
+                return
+            if category == "Tático" and tactical_bought + self.quantity > 1:
+                embed = discord.Embed(
+                    title="❌ Limite Semanal Excedido",
+                    description="Limite semanal de táticos excedido (1 por semana)!",
+                    color=0xff0000
+                )
+                await interaction.response.edit_message(embed=embed, view=None)
+                return
+
+            # Verificar limites de inventário por categoria
+            if category not in ["Ferramentas", "Ferramenta"]:
+                cursor = await db.execute("SELECT item_name, category FROM inventory WHERE user_id = ?", (self.ctx.author.id,))
+                inv_items = await cursor.fetchall()
+                category_count = defaultdict(int)
+                for i_name, i_cat in inv_items:
+                    category_count[i_cat] += 1
+
+                limits = {"Arma": 4, "Suporte": 2, "Tático": 1}
+                if category_count[category] + self.quantity > limits.get(category, 999):
+                    embed = discord.Embed(
+                        title="❌ Limite de Inventário Excedido",
+                        description=f"Limite de inventário excedido para categoria {category}!",
+                        color=0xff0000
+                    )
+                    await interaction.response.edit_message(embed=embed, view=None)
+                    return
+
+            # Verificar créditos
+            credits = await get_user_credits(self.ctx.author.id)
+            total_cost = price * self.quantity
+
+            if credits < total_cost:
+                embed = discord.Embed(
+                    title="❌ Créditos Insuficientes",
+                    description=f"Você não tem créditos suficientes. Custo total: {total_cost} CG, você tem {credits} CG.",
+                    color=0xff0000
+                )
+                await interaction.response.edit_message(embed=embed, view=None)
+                return
+
+            # Realizar compra
+            new_credits = credits - total_cost
+            await db.execute('''
+                INSERT INTO users (user_id, credits) VALUES (?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET credits = ?
+            ''', (self.ctx.author.id, new_credits, new_credits))
+
+            # Atualizar estoque loja
+            new_stock = current_stock_check[0] - self.quantity
+            await db.execute("UPDATE shop_stock SET current_stock = ? WHERE item_name = ?", (new_stock, item_name))
+
+            # Adicionar itens ao inventário
+            for _ in range(self.quantity):
+                await db.execute('''
+                    INSERT INTO inventory (user_id, item_name, category, durability, repair_count)
+                    VALUES (?, ?, ?, ?, 0)
+                ''', (self.ctx.author.id, item_name, category, durability))
+
+            # Atualizar tracking semanal
+            if category == "Arma":
+                await db.execute("UPDATE weekly_tracking SET weapons_bought = weapons_bought + ? WHERE user_id = ? AND week = ?", (self.quantity, self.ctx.author.id, current_week))
+            elif category == "Suporte":
+                await db.execute("UPDATE weekly_tracking SET support_bought = support_bought + ? WHERE user_id = ? AND week = ?", (self.quantity, self.ctx.author.id, current_week))
+            elif category == "Tático":
+                await db.execute("UPDATE weekly_tracking SET tactical_bought = tactical_bought + ? WHERE user_id = ? AND week = ?", (self.quantity, self.ctx.author.id, current_week))
+
+            await db.commit()
+
+            # Mensagem de sucesso
+            embed = discord.Embed(
+                title="✅ Compra Realizada!",
+                description=f"Você comprou {self.quantity}x **{item_name}** por {total_cost} CG.\nSaldo restante: {new_credits} CG.",
+                color=0x00ff00
+            )
+            
+            embed.add_field(
+                name="📦 Item Adquirido",
+                value=f"**{item_name}**\nCategoria: {category}\nDurabilidade: {durability if durability > 0 else 'Uso único'}",
+                inline=True
+            )
+            
+            embed.add_field(
+                name="💰 Transação",
+                value=f"Quantidade: {self.quantity}x\nCusto total: {total_cost} CG\nNovo saldo: {new_credits} CG",
+                inline=True
+            )
+
+            await interaction.response.edit_message(embed=embed, view=None)
+
 class LojaView(View):
     def __init__(self, ctx):
         super().__init__(timeout=120)
@@ -650,6 +862,19 @@ async def comprar(ctx, *, args: str):
         # Primeiro tentar busca exata
         cursor = await db.execute("SELECT current_stock, price, durability, user_limit, category FROM shop_stock WHERE item_name = ?", (item_name,))
         item = await cursor.fetchone()
+        
+        # Se não encontrou busca exata, tentar busca mais específica para brocas
+        if not item:
+            # Verificar se é uma busca por broca com número específico
+            import re
+            broca_match = re.search(r'broca.*?(\d+)', item_name.lower())
+            if broca_match:
+                broca_level = broca_match.group(1)
+                exact_broca_name = f"Broca Lvl {broca_level}"
+                cursor = await db.execute("SELECT current_stock, price, durability, user_limit, category FROM shop_stock WHERE item_name = ?", (exact_broca_name,))
+                item = await cursor.fetchone()
+                if item:
+                    item_name = exact_broca_name
 
         # Se não encontrou, tentar busca parcial (case-insensitive)
         if not item:
@@ -661,9 +886,28 @@ async def comprar(ctx, *, args: str):
                 item = partial_matches[0][:5]  # Pegar apenas os primeiros 5 campos
                 item_name = partial_matches[0][5]  # Atualizar o nome correto
             elif len(partial_matches) > 1:
-                # Múltiplas correspondências, mostrar opções
-                matches_text = "\n".join([f"• {match[5]}" for match in partial_matches[:10]])
-                await ctx.send(f"❌ Múltiplos itens encontrados. Seja mais específico:\n{matches_text}")
+                # Múltiplas correspondências, mostrar seletor interativo
+                view = ItemSelectionView(ctx, partial_matches, quantity)
+                embed = discord.Embed(
+                    title="🛒 Múltiplos Itens Encontrados",
+                    description=f"Encontrei {len(partial_matches)} itens que correspondem a '{item_name}'. Selecione qual deseja comprar:",
+                    color=0x00ff00
+                )
+                
+                for i, match in enumerate(partial_matches[:10], 1):
+                    stock, price, durability, user_limit, category, match_name = match
+                    status = "🟢 Disponível" if stock > 0 else "🔴 Esgotado"
+                    limit_info = f" | Máx: {user_limit}/pessoa" if user_limit else ""
+                    durability_info = f" | ⚡ {durability}" if durability > 0 else " | 🎯 Uso único"
+                    
+                    embed.add_field(
+                        name=f"{i}. {status} {match_name} - {price} CG",
+                        value=f"Estoque: {stock} | Categoria: {category}{limit_info}{durability_info}",
+                        inline=False
+                    )
+                
+                embed.set_footer(text="Use os botões numerados para selecionar o item desejado")
+                await ctx.send(embed=embed, view=view)
                 return
             else:
                 await ctx.send(f"❌ Item '{item_name}' não encontrado na loja! Use `!loja` para ver itens disponíveis.")
