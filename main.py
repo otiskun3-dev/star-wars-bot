@@ -4653,7 +4653,7 @@ async def ver_carta(ctx, *, search_term: str):
         )
 
     # Descrição da carta
-    ifcard_data.get('description'):
+    if card_data.get('description'):
             description = card_data['description']
             if len(description) > 1024:
                 description = description[:1020] + "..."
