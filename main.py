@@ -1706,72 +1706,9 @@ async def broca_equipada(ctx):
 @bot.command(name="minerar")
 async def minerar(ctx, *, drill_name: str = None):
     async with aiosqlite.connect(DB_PATH) as db:
-        # Se não especificou broca, minerar sem equipamento (sistema antigo limitado)
+        # Sistema atualizado: SEMPRE requer uma broca mínima (Broca Lvl 0)
         if not drill_name:
-            # Verificar cooldown padrão
-            cursor = await db.execute("SELECT last_mining FROM mining_cooldown WHERE user_id = ?", (ctx.author.id,))
-            cooldown_data = await cursor.fetchone()
-
-            now = datetime.datetime.utcnow()
-
-            if cooldown_data:
-                last_mining = datetime.datetime.fromisoformat(cooldown_data[0])
-                time_diff = now - last_mining
-
-                if time_diff.total_seconds() < 86400:  # 24 horas
-                    hours_left = (86400 - time_diff.total_seconds()) / 3600
-                    await ctx.send(f"⏳ Você já minerou recentemente. Aguarde {hours_left:.1f} horas para minerar novamente.\n💡 **Dica:** Use `!minerar <broca>` para minerar com equipamento!")
-                    return
-
-            # Mineração básica sem equipamento (só sucatas)
-            if random.random() < 0.3:  # 30% chance de falhar sem equipamento
-                await db.execute('''
-                    INSERT INTO mining_cooldown (user_id, last_mining) VALUES (?, ?)
-                    ON CONFLICT(user_id) DO UPDATE SET last_mining = excluded.last_mining
-                ''', (ctx.author.id, now.isoformat()))
-                await db.commit()
-
-                await ctx.send("⛏️ Mineração falhou! Tente usar uma broca para melhores resultados.")
-                return
-
-            # Encontrar apenas sucatas
-            found_sucatas = random.randint(1, 2)
-
-            await db.execute('''
-                INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita, beskar)
-                VALUES (?, ?, 0, 0, 0)
-                ON CONFLICT(user_id) DO UPDATE SET sucatas = sucatas + excluded.sucatas
-            ''', (ctx.author.id, found_sucatas))
-
-            await db.execute('''
-                INSERT INTO mining_cooldown (user_id, last_mining) VALUES (?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET last_mining = excluded.last_mining
-            ''', (ctx.author.id, now.isoformat()))
-
-            await db.commit()
-
-            embed = discord.Embed(
-                title="⛏️ Mineração Básica",
-                description=f"Você encontrou {found_sucatas}x Sucatas minerando sem equipamento.",
-                color=0x8B4513
-            )
-            embed.set_footer(text="💡 Use brocas para melhores resultados e tempos menores!")
-            await ctx.send(embed=embed)
-            return
-
-        # Mineração com broca
-        if drill_name:
-            # Usar broca específica fornecida
-            cursor = await db.execute("SELECT inventory_id, durability FROM inventory WHERE user_id = ? AND item_name = ? AND durability > 0 ORDER BY inventory_id LIMIT 1", (ctx.author.id, drill_name))
-            drill = await cursor.fetchone()
-
-            if not drill:
-                await ctx.send(f"❌ Você não possui '{drill_name}' ou ela está quebrada. Compre uma nova na loja!")
-                return
-
-            inventory_id, durability = drill
-        else:
-            # Usar broca equipada
+            # Verificar se tem broca equipada
             cursor = await db.execute("""
                 SELECT e.inventory_id, i.durability, e.drill_name
                 FROM equipped_drills e
@@ -1781,10 +1718,25 @@ async def minerar(ctx, *, drill_name: str = None):
             equipped_drill = await cursor.fetchone()
 
             if not equipped_drill:
-                await ctx.send("❌ Você não tem uma broca equipada ou ela está quebrada. Use `!equiparbroca <nome>` para equipar uma broca.")
+                await ctx.send("❌ **Para minerar, você precisa ter pelo menos uma Broca Lvl 0!**\n" +
+                              "🛒 Compre uma broca na loja usando `!loja` → categoria Ferramentas\n" +
+                              "🔧 Depois use `!equiparbroca <nome>` para equipá-la\n" +
+                              "⛏️ Ou use `!minerar <nome da broca>` diretamente")
                 return
 
             inventory_id, durability, drill_name = equipped_drill
+        else:
+            # Usar broca específica fornecida
+            cursor = await db.execute("SELECT inventory_id, durability FROM inventory WHERE user_id = ? AND item_name = ? AND durability > 0 ORDER BY inventory_id LIMIT 1", (ctx.author.id, drill_name))
+            drill = await cursor.fetchone()
+
+            if not drill:
+                await ctx.send(f"❌ Você não possui '{drill_name}' ou ela está quebrada.\n" +
+                              "🛒 Compre uma nova na loja ou repare a existente!")
+                return
+
+            inventory_id, durability = drill
+
         drill_stats = get_drill_stats(drill_name)
 
         if not drill_stats:
@@ -1878,8 +1830,6 @@ async def minerar(ctx, *, drill_name: str = None):
             )
         else:
             status_text = f"{drill_name} - Durabilidade: {new_durability}"
-            if not drill_name:  # Se estava usando broca equipada
-                status_text += " (Equipada)"
             embed.add_field(
                 name="🔧 Equipamento",
                 value=status_text,
