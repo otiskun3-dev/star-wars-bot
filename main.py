@@ -285,14 +285,14 @@ async def init_main_db():
             )
         ''')
 
-        # Inicializar estoque se vazio
-        cursor = await db.execute("SELECT COUNT(*) FROM shop_stock")
-        count = (await cursor.fetchone())[0]
-
-        if count == 0:
-            for item in shop_items:
-                # Certifique-se de que o Beskar não seja inserido
-                if item[0] != "Beskar":
+        # Verificar e adicionar itens faltantes no estoque
+        for item in shop_items:
+            # Certifique-se de que o Beskar não seja inserido
+            if item[0] != "Beskar":
+                cursor = await db.execute("SELECT COUNT(*) FROM shop_stock WHERE item_name = ?", (item[0],))
+                exists = (await cursor.fetchone())[0]
+                
+                if exists == 0:
                     await db.execute('''
                         INSERT INTO shop_stock (item_name, current_stock, max_stock, category, price, durability, user_limit)
                         VALUES (?, ?, ?, ?, ?, ?, ?)
