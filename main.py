@@ -5,6 +5,8 @@ import datetime
 import math
 from collections import defaultdict
 import random
+import os
+
 
 # Importar cartões TCG de um arquivo separado
 # O código original tinha TCG_CARDS_DATABASE e funções relacionadas definidas diretamente em main.py
