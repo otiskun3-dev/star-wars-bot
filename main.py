@@ -1019,75 +1019,75 @@ async def inventario(ctx, member: discord.Member = None):
         cursor = await db.execute("SELECT inventory_id, item_name, category, durability FROM inventory WHERE user_id = ? ORDER BY item_name", (target.id,))
         items = await cursor.fetchall()
 
-    if not items:
-        if target == ctx.author:
-            await ctx.send("📦 Seu inventário está vazio.")
-        else:
-            await ctx.send(f"📦 O inventário de {target.name} está vazio.")
-        return
+        if not items:
+            if target == ctx.author:
+                await ctx.send("📦 Seu inventário está vazio.")
+            else:
+                await ctx.send(f"📦 O inventário de {target.name} está vazio.")
+            return
 
-    # Contar itens por categoria
-    category_count = defaultdict(int)
-    for inv_id, item_name, category, durability in items:
-        category_count[category] += 1
+        # Contar itens por categoria
+        category_count = defaultdict(int)
+        for inv_id, item_name, category, durability in items:
+            category_count[category] += 1
 
-    # Limite de Categoria
-    limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999, "Ferramentas": 999} # Atualizado para Ferramentas
+        # Limite de Categoria
+        limits = {"Arma": 4, "Suporte": 2, "Tático": 1, "Extra": 999, "Ferramentas": 999}
 
-    embed = discord.Embed(
-        title=f"📦 Inventário de {target.name}",
-        color=0x00ff00
-    )
+        embed = discord.Embed(
+            title=f"📦 Inventário de {target.name}",
+            color=0x00ff00
+        )
 
-    # Adicionar uso de slots
-    usage_text = []
-    for category in ["Arma", "Suporte", "Tático", "Extra", "Ferramentas"]: # Atualizado para Ferramentas
-        used = category_count.get(category, 0)
-        max_slots = limits[category]
-        if max_slots == 999:
-            usage_text.append(f"**{category}**: {used}")
-        else:
-            usage_text.append(f"**{category}**: {used}/{max_slots}")
+        # Adicionar uso de slots
+        usage_text = []
+        for category in ["Arma", "Suporte", "Tático", "Extra", "Ferramentas"]:
+            used = category_count.get(category, 0)
+            max_slots = limits[category]
+            if max_slots == 999:
+                usage_text.append(f"**{category}**: {used}")
+            else:
+                usage_text.append(f"**{category}**: {used}/{max_slots}")
 
-    embed.add_field(
-        name="📊 Utilização de Slots",
-        value=" | ".join(usage_text),
-        inline=False
-    )
-
-    # Mostrar broca equipada se houver
-    cursor = await db.execute("""
-        SELECT e.drill_name, i.durability
-        FROM equipped_drills e
-        JOIN inventory i ON e.inventory_id = i.inventory_id
-        WHERE e.user_id = ?
-    """, (target.id,))
-    equipped_drill = await cursor.fetchone()
-
-    if equipped_drill:
-        drill_name, drill_durability = equipped_drill
         embed.add_field(
-            name="🔧 Broca Equipada",
-            value=f"**{drill_name}** (Durabilidade: {drill_durability})",
+            name="📊 Utilização de Slots",
+            value=" | ".join(usage_text),
             inline=False
         )
 
-    # Agrupar itens por nome para melhor visualização
-    grouped_items = defaultdict(list)
-    for inv_id, item_name, category, durability in items:
-        grouped_items[item_name].append((inv_id, category, durability))
+        # Mostrar broca equipada se houver
+        cursor = await db.execute("""
+            SELECT e.drill_name, i.durability
+            FROM equipped_drills e
+            JOIN inventory i ON e.inventory_id = i.inventory_id
+            WHERE e.user_id = ?
+        """, (target.id,))
+        equipped_drill = await cursor.fetchone()
 
-    for item_name, item_list in grouped_items.items():
-        total_items = len(item_list)
-        if total_items == 1:
-            inv_id, category, durability = item_list[0]
-            dur_text = f"Durabilidade: {durability}" if durability > 0 else "Uso único"
-            embed.add_field(name=f"{item_name}", value=f"Categoria: {category} | {dur_text} | ID: {inv_id}", inline=False)
-        else:
-            # Show summary for multiple items
-            embed.add_field(name=f"{item_name} (x{total_items})", value=f"Categoria: {item_list[0][1]} | Use `!detalhes {item_name}` para ver todos", inline=False)
+        if equipped_drill:
+            drill_name, drill_durability = equipped_drill
+            embed.add_field(
+                name="🔧 Broca Equipada",
+                value=f"**{drill_name}** (Durabilidade: {drill_durability})",
+                inline=False
+            )
 
-    await ctx.send(embed=embed)
+        # Agrupar itens por nome para melhor visualização
+        grouped_items = defaultdict(list)
+        for inv_id, item_name, category, durability in items:
+            grouped_items[item_name].append((inv_id, category, durability))
+
+        for item_name, item_list in grouped_items.items():
+            total_items = len(item_list)
+            if total_items == 1:
+                inv_id, category, durability = item_list[0]
+                dur_text = f"Durabilidade: {durability}" if durability > 0 else "Uso único"
+                embed.add_field(name=f"{item_name}", value=f"Categoria: {category} | {dur_text} | ID: {inv_id}", inline=False)
+            else:
+                # Show summary for multiple items
+                embed.add_field(name=f"{item_name} (x{total_items})", value=f"Categoria: {item_list[0][1]} | Use `!detalhes {item_name}` para ver todos", inline=False)
+
+        await ctx.send(embed=embed)
 
 # ==========================
 # DETALHES DO ITEM
@@ -1889,40 +1889,199 @@ def get_drill_stats(drill_name):
     }
     return drill_stats.get(drill_name)
 
+class DrillSelectionView(View):
+    def __init__(self, ctx, available_drills):
+        super().__init__(timeout=60)
+        self.ctx = ctx
+        self.available_drills = available_drills  # Lista de tuplas (inventory_id, drill_name, durability)
+        
+        # Adicionar botões numerados baseado no número de brocas (máximo 10)
+        for i in range(min(len(available_drills), 10)):
+            button = Button(
+                label=str(i + 1),
+                style=discord.ButtonStyle.primary,
+                custom_id=f"drill_{i}"
+            )
+            button.callback = self.create_callback(i)
+            self.add_item(button)
+            
+        # Adicionar botão de cancelar
+        cancel_button = Button(
+            label="❌ Cancelar",
+            style=discord.ButtonStyle.danger,
+            custom_id="cancel"
+        )
+        cancel_button.callback = self.cancel_callback
+        self.add_item(cancel_button)
+    
+    def create_callback(self, index):
+        async def callback(interaction):
+            if interaction.user.id != self.ctx.author.id:
+                await interaction.response.send_message("Esta não é sua seleção!", ephemeral=True)
+                return
+            
+            # Pegar a broca selecionada
+            selected_drill = self.available_drills[index]
+            inventory_id, drill_name, durability = selected_drill
+            
+            # Executar a lógica de equipar broca
+            await self.process_equip(interaction, inventory_id, drill_name, durability)
+        
+        return callback
+    
+    async def cancel_callback(self, interaction):
+        if interaction.user.id != self.ctx.author.id:
+            await interaction.response.send_message("Esta não é sua seleção!", ephemeral=True)
+            return
+        
+        embed = discord.Embed(
+            title="❌ Equipar Broca Cancelado",
+            description="A seleção foi cancelada.",
+            color=0xff0000
+        )
+        await interaction.response.edit_message(embed=embed, view=None)
+    
+    async def process_equip(self, interaction, inventory_id, drill_name, durability):
+        async with aiosqlite.connect(DB_PATH) as db:
+            drill_stats = get_drill_stats(drill_name)
+
+            if not drill_stats:
+                embed = discord.Embed(
+                    title="❌ Erro",
+                    description="Broca não reconhecida.",
+                    color=0xff0000
+                )
+                await interaction.response.edit_message(embed=embed, view=None)
+                return
+
+            # Verificar se já tem uma broca equipada
+            cursor = await db.execute("SELECT inventory_id, drill_name FROM equipped_drills WHERE user_id = ?", (self.ctx.author.id,))
+            current_equipped = await cursor.fetchone()
+
+            if current_equipped:
+                current_id, current_name = current_equipped
+                # Atualizar para a nova broca
+                await db.execute("UPDATE equipped_drills SET inventory_id = ?, drill_name = ? WHERE user_id = ?", (inventory_id, drill_name, self.ctx.author.id))
+                description = f"🔧 Broca trocada! **{current_name}** foi desequipada e **{drill_name}** está agora equipada (Durabilidade: {durability})."
+            else:
+                # Equipar primeira broca
+                await db.execute("INSERT INTO equipped_drills (user_id, inventory_id, drill_name) VALUES (?, ?, ?)", (self.ctx.author.id, inventory_id, drill_name))
+                description = f"🔧 **{drill_name}** foi equipada! (Durabilidade: {durability})"
+
+            await db.commit()
+
+            # Mensagem de sucesso
+            embed = discord.Embed(
+                title="✅ Broca Equipada!",
+                description=description,
+                color=0x00ff00
+            )
+            
+            embed.add_field(
+                name="📊 Estatísticas da Broca",
+                value=f"**Cooldown:** {drill_stats['cooldown_hours']}h\n**Rendimento:** {drill_stats['min_amount']}-{drill_stats['max_amount']} itens",
+                inline=True
+            )
+            
+            materials_text = ", ".join([mat.replace("_", " ").title() for mat in drill_stats["materials"]])
+            embed.add_field(
+                name="🔧 Materiais Obtidos",
+                value=materials_text,
+                inline=True
+            )
+
+            await interaction.response.edit_message(embed=embed, view=None)
+
 @bot.command(name="equiparbroca")
-async def equipar_broca(ctx, *, drill_name: str):
-    """Equipar uma broca específica para usar na mineração"""
+async def equipar_broca(ctx, *, drill_name: str = None):
+    """Equipar uma broca para usar na mineração - se não especificar o nome, mostra seleção interativa"""
     async with aiosqlite.connect(DB_PATH) as db:
-        # Verificar se possui a broca
-        cursor = await db.execute("SELECT inventory_id, durability FROM inventory WHERE user_id = ? AND item_name = ? AND durability > 0 ORDER BY inventory_id LIMIT 1", (ctx.author.id, drill_name))
-        drill = await cursor.fetchone()
+        if drill_name:
+            # Método antigo: equipar broca específica por nome
+            cursor = await db.execute("SELECT inventory_id, durability FROM inventory WHERE user_id = ? AND item_name = ? AND durability > 0 ORDER BY inventory_id LIMIT 1", (ctx.author.id, drill_name))
+            drill = await cursor.fetchone()
 
-        if not drill:
-            await ctx.send(f"❌ Você não possui '{drill_name}' ou ela está quebrada.")
-            return
+            if not drill:
+                await ctx.send(f"❌ Você não possui '{drill_name}' ou ela está quebrada.")
+                return
 
-        inventory_id, durability = drill
-        drill_stats = get_drill_stats(drill_name)
+            inventory_id, durability = drill
+            drill_stats = get_drill_stats(drill_name)
 
-        if not drill_stats:
-            await ctx.send("❌ Broca não reconhecida. Brocas disponíveis: Broca Lvl 0 até Broca Lvl 7")
-            return
+            if not drill_stats:
+                await ctx.send("❌ Broca não reconhecida. Brocas disponíveis: Broca Lvl 0 até Broca Lvl 7")
+                return
 
-        # Verificar se já tem uma broca equipada
-        cursor = await db.execute("SELECT inventory_id, drill_name FROM equipped_drills WHERE user_id = ?", (ctx.author.id,))
-        current_equipped = await cursor.fetchone()
+            # Verificar se já tem uma broca equipada
+            cursor = await db.execute("SELECT inventory_id, drill_name FROM equipped_drills WHERE user_id = ?", (ctx.author.id,))
+            current_equipped = await cursor.fetchone()
 
-        if current_equipped:
-            current_id, current_name = current_equipped
-            # Atualizar para a nova broca
-            await db.execute("UPDATE equipped_drills SET inventory_id = ?, drill_name = ? WHERE user_id = ?", (inventory_id, drill_name, ctx.author.id))
-            await ctx.send(f"🔧 Broca trocada! **{current_name}** foi desequipada e **{drill_name}** está agora equipada (Durabilidade: {durability}).")
+            if current_equipped:
+                current_id, current_name = current_equipped
+                # Atualizar para a nova broca
+                await db.execute("UPDATE equipped_drills SET inventory_id = ?, drill_name = ? WHERE user_id = ?", (inventory_id, drill_name, ctx.author.id))
+                await ctx.send(f"🔧 Broca trocada! **{current_name}** foi desequipada e **{drill_name}** está agora equipada (Durabilidade: {durability}).")
+            else:
+                # Equipar primeira broca
+                await db.execute("INSERT INTO equipped_drills (user_id, inventory_id, drill_name) VALUES (?, ?, ?)", (ctx.author.id, inventory_id, drill_name))
+                await ctx.send(f"🔧 **{drill_name}** foi equipada! (Durabilidade: {durability})")
+
+            await db.commit()
         else:
-            # Equipar primeira broca
-            await db.execute("INSERT INTO equipped_drills (user_id, inventory_id, drill_name) VALUES (?, ?, ?)", (ctx.author.id, inventory_id, drill_name))
-            await ctx.send(f"🔧 **{drill_name}** foi equipada! (Durabilidade: {durability})")
+            # Novo método: seleção interativa
+            cursor = await db.execute("""
+                SELECT inventory_id, item_name, durability 
+                FROM inventory 
+                WHERE user_id = ? AND category = 'Ferramentas' AND item_name LIKE 'Broca Lvl%' AND durability > 0
+                ORDER BY item_name
+            """, (ctx.author.id,))
+            available_drills = await cursor.fetchall()
 
-        await db.commit()
+            if not available_drills:
+                await ctx.send("❌ **Você não possui nenhuma broca funcional!**\n" +
+                              "🛒 Compre uma broca na loja usando `!loja` → categoria Ferramentas\n" +
+                              "🔧 Ou repare uma broca quebrada usando `!reparar <nome da broca>`")
+                return
+
+            if len(available_drills) == 1:
+                # Se só tem uma broca, equipar automaticamente
+                inventory_id, drill_name, durability = available_drills[0]
+                drill_stats = get_drill_stats(drill_name)
+
+                # Verificar se já tem uma broca equipada
+                cursor = await db.execute("SELECT inventory_id, drill_name FROM equipped_drills WHERE user_id = ?", (ctx.author.id,))
+                current_equipped = await cursor.fetchone()
+
+                if current_equipped:
+                    current_id, current_name = current_equipped
+                    await db.execute("UPDATE equipped_drills SET inventory_id = ?, drill_name = ? WHERE user_id = ?", (inventory_id, drill_name, ctx.author.id))
+                    await ctx.send(f"🔧 Broca trocada! **{current_name}** foi desequipada e **{drill_name}** está agora equipada (Durabilidade: {durability}).")
+                else:
+                    await db.execute("INSERT INTO equipped_drills (user_id, inventory_id, drill_name) VALUES (?, ?, ?)", (ctx.author.id, inventory_id, drill_name))
+                    await ctx.send(f"🔧 **{drill_name}** foi equipada! (Durabilidade: {durability})")
+
+                await db.commit()
+            else:
+                # Múltiplas brocas, mostrar seleção interativa
+                view = DrillSelectionView(ctx, available_drills)
+                embed = discord.Embed(
+                    title="🔧 Selecionar Broca para Equipar",
+                    description=f"Você possui {len(available_drills)} brocas funcionais. Selecione qual deseja equipar:",
+                    color=0x00ff00
+                )
+                
+                for i, (inventory_id, drill_name, durability) in enumerate(available_drills[:10], 1):
+                    drill_stats = get_drill_stats(drill_name)
+                    if drill_stats:
+                        materials_text = ", ".join([mat.replace("_", " ").title() for mat in drill_stats["materials"]])
+                        embed.add_field(
+                            name=f"{i}. {drill_name}",
+                            value=f"Durabilidade: {durability} | Cooldown: {drill_stats['cooldown_hours']}h\nMateriais: {materials_text} | ID: {inventory_id}",
+                            inline=False
+                        )
+                
+                embed.set_footer(text="Use os botões numerados para selecionar a broca desejada")
+                await ctx.send(embed=embed, view=view)
 
 @bot.command(name="broca_equipada")
 async def broca_equipada(ctx):
