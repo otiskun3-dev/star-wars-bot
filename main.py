@@ -6,9 +6,9 @@ import math
 from collections import defaultdict
 import random
 
-# Import TCG cards from separate file
-# Original code had TCG_CARDS_DATABASE and related functions defined directly in main.py
-# New code imports them from 'tcg_cards' module and specifies the new TCG_DB_PATH
+# Importar cartões TCG de um arquivo separado
+# O código original tinha TCG_CARDS_DATABASE e funções relacionadas definidas diretamente em main.py
+# O novo código os importa do módulo 'tcg_cards' e especifica o novo TCG_DB_PATH
 from tcg_cards import (
     get_card_by_id,
     get_cards_by_rarity,
