@@ -242,8 +242,7 @@ async def init_main_db():
                 user_id INTEGER PRIMARY KEY,
                 sucatas INTEGER DEFAULT 0,
                 cristal_foco INTEGER DEFAULT 0,
-                dedlanita INTEGER DEFAULT 0,
-                beskar INTEGER DEFAULT 0
+                dedlanita INTEGER DEFAULT 0
             )
         ''')
 
@@ -269,8 +268,7 @@ async def init_main_db():
                 credits INTEGER DEFAULT 0,
                 sucatas INTEGER DEFAULT 0,
                 cristal_foco INTEGER DEFAULT 0,
-                dedlanita INTEGER DEFAULT 0,
-                beskar INTEGER DEFAULT 0
+                dedlanita INTEGER DEFAULT 0
             )
         ''')
 
@@ -302,8 +300,8 @@ async def init_main_db():
         factions = ["República", "Império", "Separatistas", "Resistência", "Primeira Ordem", "Jedi", "Sith", "Mandalorianos", "Neutro"]
         for faction in factions:
             await db.execute('''
-                INSERT OR IGNORE INTO faction_treasury (faction_name, credits, sucatas, cristal_foco, dedlanita, beskar)
-                VALUES (?, 0, 0, 0, 0, 0)
+                INSERT OR IGNORE INTO faction_treasury (faction_name, credits, sucatas, cristal_foco, dedlanita)
+                VALUES (?, 0, 0, 0, 0)
             ''', (faction,))
 
         await db.commit()
@@ -459,20 +457,20 @@ async def saldo(ctx, member: discord.Member = None):
         credits = row[0] if row else 0
 
         # Buscar materiais
-        cursor = await db.execute("SELECT sucatas, cristal_foco, dedlanita, beskar FROM materials WHERE user_id = ?", (target.id,))
+        cursor = await db.execute("SELECT sucatas, cristal_foco, dedlanita FROM materials WHERE user_id = ?", (target.id,))
         materials = await cursor.fetchone()
 
         if materials:
-            sucatas, cristal_foco, dedlanita, beskar = materials
+            sucatas, cristal_foco, dedlanita = materials
         else:
-            sucatas, cristal_foco, dedlanita, beskar = 0, 0, 0, 0
+            sucatas, cristal_foco, dedlanita = 0, 0, 0
 
     if target == ctx.author:
         await ctx.send(f"💰 {target.name}, você tem {credits} Créditos Galácticos.\n"
-                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}, Beskar: {beskar}")
+                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}")
     else:
         await ctx.send(f"💰 {target.name} possui {credits} Créditos Galácticos.\n"
-                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}, Beskar: {beskar}")
+                       f"🔧 Materiais: Sucatas: {sucatas}, Cristal de Foco: {cristal_foco}, Dedlanita: {dedlanita}")
 
 # ==========================
 # LOJA COM INTERAÇÃO (botões para categorias)
@@ -1617,17 +1615,17 @@ def get_drill_stats(drill_name):
         },
         "Broca Lvl 6": {
             "cooldown_hours": 16,
-            "materials": ["sucatas", "cristal_foco", "dedlanita", "beskar"],
+            "materials": ["sucatas", "cristal_foco", "dedlanita"],
             "min_amount": 4,
             "max_amount": 9,
-            "rates": {"sucatas": 0.5, "cristal_foco": 0.3, "dedlanita": 0.15, "beskar": 0.05}
+            "rates": {"sucatas": 0.5, "cristal_foco": 0.35, "dedlanita": 0.15}
         },
         "Broca Lvl 7": {
             "cooldown_hours": 16,
-            "materials": ["sucatas", "cristal_foco", "dedlanita", "beskar"],
+            "materials": ["sucatas", "cristal_foco", "dedlanita"],
             "min_amount": 5,
             "max_amount": 12,
-            "rates": {"sucatas": 0.45, "cristal_foco": 0.3, "dedlanita": 0.15, "beskar": 0.1}
+            "rates": {"sucatas": 0.45, "cristal_foco": 0.35, "dedlanita": 0.2}
         }
     }
     return drill_stats.get(drill_name)
@@ -1822,7 +1820,7 @@ async def minerar(ctx, *, drill_name: str = None):
 
         # Gerar materiais baseado nas estatísticas da broca
         total_items = random.randint(drill_stats["min_amount"], drill_stats["max_amount"])
-        found_materials = {"sucatas": 0, "cristal_foco": 0, "dedlanita": 0, "beskar": 0}
+        found_materials = {"sucatas": 0, "cristal_foco": 0, "dedlanita": 0}
 
         for _ in range(total_items):
             rand = random.random()
@@ -1835,18 +1833,16 @@ async def minerar(ctx, *, drill_name: str = None):
 
         # Atualizar materiais do usuário
         await db.execute('''
-            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita, beskar)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita)
+            VALUES (?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 sucatas = sucatas + excluded.sucatas,
                 cristal_foco = cristal_foco + excluded.cristal_foco,
-                dedlanita = dedlanita + excluded.dedlanita,
-                beskar = beskar + excluded.beskar
+                dedlanita = dedlanita + excluded.dedlanita
         ''', (ctx.author.id,
               found_materials["sucatas"],
               found_materials["cristal_foco"],
-              found_materials["dedlanita"],
-              found_materials["beskar"]))
+              found_materials["dedlanita"]))
 
         # Atualizar cooldown
         await db.execute('''
@@ -1861,8 +1857,7 @@ async def minerar(ctx, *, drill_name: str = None):
         material_names = {
             "sucatas": "Sucatas",
             "cristal_foco": "Cristal de Foco",
-            "dedlanita": "Dedlanita",
-            "beskar": "Beskar"
+            "dedlanita": "Dedlanita"
         }
 
         for material, amount in found_materials.items():
@@ -1969,27 +1964,21 @@ async def desmanchar(ctx, *args):
         if original_price >= 3500:
             materials_gained["dedlanita"] = max(1, original_price // 2500)
 
-        # Beskar para itens extremamente caros
-        if original_price >= 6000:
-            materials_gained["beskar"] = max(1, original_price // 5000)
-
         # Remover item do inventário
         await db.execute("DELETE FROM inventory WHERE inventory_id = ?", (inventory_id,))
 
         # Adicionar materiais
         await db.execute('''
-            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita, beskar)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO materials (user_id, sucatas, cristal_foco, dedlanita)
+            VALUES (?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 sucatas = sucatas + excluded.sucatas,
                 cristal_foco = cristal_foco + excluded.cristal_foco,
-                dedlanita = dedlanita + excluded.dedlanita,
-                beskar = beskar + excluded.beskar
+                dedlanita = dedlanita + excluded.dedlanita
         ''', (ctx.author.id,
               materials_gained.get("sucatas", 0),
               materials_gained.get("cristal_foco", 0),
-              materials_gained.get("dedlanita", 0),
-              materials_gained.get("beskar", 0)))
+              materials_gained.get("dedlanita", 0)))
 
         await db.commit()
 
@@ -2000,8 +1989,7 @@ async def desmanchar(ctx, *args):
                 material_names = {
                     "sucatas": "Sucatas",
                     "cristal_foco": "Cristal de Foco",
-                    "dedlanita": "Dedlanita",
-                    "beskar": "Beskar"
+                    "dedlanita": "Dedlanita"
                 }
                 results.append(f"{amount}x {material_names[material]}")
 
@@ -2315,7 +2303,6 @@ material_data = {
     "cristal": {"db_col": "cristal_foco", "price": 350, "display_name": "Cristal de Foco"},
     "cristal de foco": {"db_col": "cristal_foco", "price": 350, "display_name": "Cristal de Foco"},
     "dedlanita": {"db_col": "dedlanita", "price": 600, "display_name": "Dedlanita"},
-    "beskar": {"db_col": "beskar", "price": 1200, "display_name": "Beskar"},
 }
 
 @bot.command(name="vender_material")
