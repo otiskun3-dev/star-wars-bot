@@ -5030,7 +5030,7 @@ import asyncio
 
 async def main():
     try:
-        await bot.start("MTM5Njk5MjE4MDI3ODc5MjM2NA.G11T_a.708ynhWgf9tu_bsk28zWMlUIpq8NcH1gFHZGsw")
+        await bot.start("MTM5NzgyMjY1NDQ3OTczMjc3Ng.GMvNyB.ZuFzCycHRIjkykwKKSB1EQMeTPpFJKzWremvXU")
     except Exception as e:
         print(f"Erro ao iniciar o bot: {e}")
         await asyncio.sleep(5)
