@@ -4533,6 +4533,2046 @@ TCG_CARDS_DATABASE = {
         "rarity": "Rare",
         "variant": "Standard",
         "description": "Ready all friendly units. They get +2/+2 for this round."
+    },
+
+    # === SHADOWS OF THE GALAXY SET ===
+    # === COMMON CARDS ===
+    "SOTG_001": {
+        "name": "Boba Fett",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Mandalorian"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "SOTG_002": {
+        "name": "IG-88",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Droid"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to all enemy units."
+    },
+    "SOTG_003": {
+        "name": "Bossk",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Trandoshan"],
+        "cost": 3,
+        "power": 3,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit defeats an enemy unit, it gets +1/+1 permanently."
+    },
+    "SOTG_004": {
+        "name": "Dengar",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter"],
+        "cost": 2,
+        "power": 2,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Look at the top 3 cards of your deck. Put one into your hand and the rest on the bottom."
+    },
+    "SOTG_005": {
+        "name": "Zuckuss",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Gand"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It can't attack this round."
+    },
+    "SOTG_006": {
+        "name": "4-LOM",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Droid"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Steal 1 resource from your opponent."
+    },
+    "SOTG_007": {
+        "name": "Greedo",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Rodian"],
+        "cost": 1,
+        "power": 1,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "SOTG_008": {
+        "name": "Cad Bane",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Duros"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It can't use abilities this round."
+    },
+    "SOTG_009": {
+        "name": "Aurra Sing",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Palliduvan"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit attacks, it deals 1 additional damage."
+    },
+    "SOTG_010": {
+        "name": "Jango Fett",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Mandalorian"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Create a 2/2 Mandalorian Trooper token."
+    },
+
+    # === UNCOMMON CARDS ===
+    "SOTG_011": {
+        "name": "Darth Maul",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Zabrak"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units. This unit can attack twice per round."
+    },
+    "SOTG_012": {
+        "name": "Asajj Ventress",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Dathomirian"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It takes 2 damage at the end of each round."
+    },
+    "SOTG_013": {
+        "name": "Savage Opress",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Zabrak"],
+        "cost": 4,
+        "power": 4,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When this unit takes damage, it gets +1/+1 permanently."
+    },
+    "SOTG_014": {
+        "name": "Count Dooku",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. All friendly Sith units get +1/+1."
+    },
+    "SOTG_015": {
+        "name": "Darth Sidious",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 7,
+        "power": 7,
+        "hp": 7,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 3 damage to all enemy units. All friendly Sith units get +2/+2."
+    },
+
+    # === RARE CARDS ===
+    "SOTG_016": {
+        "name": "Darth Vader",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 8,
+        "power": 8,
+        "hp": 8,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "When Played: Destroy all enemy units with 3 or less power. This unit can't be targeted by enemy effects."
+    },
+    "SOTG_017": {
+        "name": "Emperor Palpatine",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 9,
+        "power": 9,
+        "hp": 9,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "When Played: Take control of an enemy unit with 4 or less power. All friendly Sith units get +3/+3."
+    },
+    "SOTG_018": {
+        "name": "Darth Tyranus",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "When Played: Deal 4 damage to an enemy unit. If it's defeated, draw 2 cards."
+    },
+
+    # === LEGENDARY CARDS ===
+    "SOTG_019": {
+        "name": "The Death Star",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Imperial", "Station"],
+        "cost": 10,
+        "power": 10,
+        "hp": 15,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: Destroy all enemy units. This unit can't be attacked by units with 5 or less power."
+    },
+    "SOTG_020": {
+        "name": "Darth Vader's TIE Advanced",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Imperial", "Vehicle"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: Deal 3 damage to an enemy unit. This unit can attack twice per round."
+    },
+
+    # === TWILIGHT OF THE REPUBLIC SET ===
+    # === COMMON CARDS ===
+    "TOR_001": {
+        "name": "Obi-Wan Kenobi",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +2/+2 and Shield this round."
+    },
+    "TOR_002": {
+        "name": "Anakin Skywalker",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit attacks, it deals 1 additional damage."
+    },
+    "TOR_003": {
+        "name": "Ahsoka Tano",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Togruta"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Ready a friendly unit. It can attack immediately."
+    },
+    "TOR_004": {
+        "name": "Mace Windu",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units with 3 or less power."
+    },
+    "TOR_005": {
+        "name": "Yoda",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Unknown Species"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw 3 cards. All friendly Jedi units get +1/+1."
+    },
+    "TOR_006": {
+        "name": "Kit Fisto",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Nautolan"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "TOR_007": {
+        "name": "Plo Koon",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Kel Dor"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give all friendly units +1/+1 this round."
+    },
+    "TOR_008": {
+        "name": "Ki-Adi-Mundi",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Cerean"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Look at the top 5 cards of your deck. Put one into your hand."
+    },
+    "TOR_009": {
+        "name": "Shaak Ti",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Togruta"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Heal 3 damage from a friendly unit."
+    },
+    "TOR_010": {
+        "name": "Aayla Secura",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Twi'lek"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It can't attack this round."
+    },
+
+    # === UNCOMMON CARDS ===
+    "TOR_011": {
+        "name": "Qui-Gon Jinn",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. All friendly Jedi units get +1/+1."
+    },
+    "TOR_012": {
+        "name": "Darth Maul (Sith)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Sith", "Zabrak"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 3 damage to an enemy unit. This unit can attack twice per round."
+    },
+    "TOR_013": {
+        "name": "Darth Sidious (Chancellor)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: All enemy units take 2 damage. All friendly Sith units get +2/+2."
+    },
+    "TOR_014": {
+        "name": "Count Dooku (Separatist)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Create a 3/3 Battle Droid token. All friendly Sith units get +1/+1."
+    },
+    "TOR_015": {
+        "name": "General Grievous",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Separatist", "Droid"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units. This unit can attack twice per round."
+    },
+
+    # === RARE CARDS ===
+    "TOR_016": {
+        "name": "Darth Vader (Anakin)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 7,
+        "power": 7,
+        "hp": 7,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "When Played: Destroy all enemy units with 4 or less power. This unit can't be targeted by enemy effects."
+    },
+    "TOR_017": {
+        "name": "The Clone Wars",
+        "set": "Twilight of the Republic",
+        "type": "Event",
+        "traits": ["Heroism"],
+        "cost": 8,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "All friendly units get +3/+3. All enemy units take 3 damage."
+    },
+    "TOR_018": {
+        "name": "Order 66",
+        "set": "Twilight of the Republic",
+        "type": "Event",
+        "traits": ["Cunning"],
+        "cost": 6,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "Destroy all Jedi units. All Sith units get +2/+2 permanently."
+    },
+
+    # === LEGENDARY CARDS ===
+    "TOR_019": {
+        "name": "The Jedi Temple",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Location"],
+        "cost": 8,
+        "power": 8,
+        "hp": 12,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: All friendly Jedi units get +2/+2. This unit can't be attacked by units with 6 or less power."
+    },
+    "TOR_020": {
+        "name": "The Sith Temple",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Sith", "Location"],
+        "cost": 8,
+        "power": 8,
+        "hp": 12,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: All friendly Sith units get +2/+2. This unit can't be attacked by units with 6 or less power."
+    },
+
+    # === JUMP TO LIGHTSPEED SET ===
+    # === COMMON CARDS ===
+    "JTL_001": {
+        "name": "Han Solo",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. This unit can attack twice per round."
+    },
+    "JTL_002": {
+        "name": "Chewbacca",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Wookiee"],
+        "cost": 3,
+        "power": 3,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit takes damage, it gets +1/+1 permanently."
+    },
+    "JTL_003": {
+        "name": "Princess Leia",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give all friendly units +1/+1 this round."
+    },
+    "JTL_004": {
+        "name": "Luke Skywalker",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "JTL_005": {
+        "name": "Lando Calrissian",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Steal 2 resources from your opponent."
+    },
+    "JTL_006": {
+        "name": "Wedge Antilles",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "JTL_007": {
+        "name": "Biggs Darklighter",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +1/+1 this round."
+    },
+    "JTL_008": {
+        "name": "Jek Porkins",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit attacks, it deals 1 additional damage."
+    },
+    "JTL_009": {
+        "name": "Garven Dreis",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Ready a friendly unit. It can attack immediately."
+    },
+    "JTL_010": {
+        "name": "Red Leader",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: All friendly units get +1/+1 this round."
+    },
+
+    # === UNCOMMON CARDS ===
+    "JTL_011": {
+        "name": "The Millennium Falcon",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 3 cards. This unit can attack twice per round."
+    },
+    "JTL_012": {
+        "name": "X-Wing Fighter",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. This unit can attack twice per round."
+    },
+    "JTL_013": {
+        "name": "Y-Wing Bomber",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 3 damage to all enemy units."
+    },
+    "JTL_014": {
+        "name": "A-Wing Interceptor",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: This unit can attack immediately. It can attack twice per round."
+    },
+    "JTL_015": {
+        "name": "B-Wing Heavy Fighter",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 4,
+        "power": 4,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+
+    # === RARE CARDS ===
+    "JTL_016": {
+        "name": "The Death Star Trench Run",
+        "set": "Jump to Lightspeed",
+        "type": "Event",
+        "traits": ["Heroism"],
+        "cost": 6,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "All friendly units get +2/+2. All enemy units take 2 damage."
+    },
+    "JTL_017": {
+        "name": "The Battle of Yavin",
+        "set": "Jump to Lightspeed",
+        "type": "Event",
+        "traits": ["Heroism"],
+        "cost": 8,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "All friendly units get +3/+3. All enemy units take 3 damage."
+    },
+    "JTL_018": {
+        "name": "The Force Awakens",
+        "set": "Jump to Lightspeed",
+        "type": "Event",
+        "traits": ["Heroism"],
+        "cost": 7,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "All friendly units get +2/+2. Draw 2 cards."
+    },
+
+    # === LEGENDARY CARDS ===
+    "JTL_019": {
+        "name": "The Death Star",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Imperial", "Station"],
+        "cost": 12,
+        "power": 12,
+        "hp": 20,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: Destroy all enemy units. This unit can't be attacked by units with 8 or less power."
+    },
+    "JTL_020": {
+        "name": "The Rebel Alliance",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Organization"],
+        "cost": 10,
+        "power": 10,
+        "hp": 15,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: All friendly units get +3/+3. This unit can't be attacked by units with 6 or less power."
+    },
+
+    # === LEGENDS OF THE FORCE SET ===
+    # === COMMON CARDS ===
+    "LOTF_001": {
+        "name": "Rey",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. This unit can attack twice per round."
+    },
+    "LOTF_002": {
+        "name": "Kylo Ren",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "LOTF_003": {
+        "name": "Finn",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +2/+2 this round."
+    },
+    "LOTF_004": {
+        "name": "Poe Dameron",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "LOTF_005": {
+        "name": "BB-8",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 1,
+        "power": 1,
+        "hp": 1,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw a card."
+    },
+    "LOTF_006": {
+        "name": "C-3PO",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +1/+1 this round."
+    },
+    "LOTF_007": {
+        "name": "R2-D2",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "LOTF_008": {
+        "name": "General Hux",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: All friendly First Order units get +1/+1 this round."
+    },
+    "LOTF_009": {
+        "name": "Captain Phasma",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units with 2 or less power."
+    },
+    "LOTF_010": {
+        "name": "Supreme Leader Snoke",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: All friendly First Order units get +2/+2 this round."
+    },
+
+    # === UNCOMMON CARDS ===
+    "LOTF_011": {
+        "name": "Luke Skywalker (Jedi Master)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: All friendly Jedi units get +2/+2. This unit can't be targeted by enemy effects."
+    },
+    "LOTF_012": {
+        "name": "Leia Organa (General)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: All friendly units get +2/+2 this round."
+    },
+    "LOTF_013": {
+        "name": "Han Solo (General)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 3 cards. This unit can attack twice per round."
+    },
+    "LOTF_014": {
+        "name": "Chewbacca (Wookiee Warrior)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Wookiee"],
+        "cost": 4,
+        "power": 4,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When this unit takes damage, it gets +2/+2 permanently."
+    },
+    "LOTF_015": {
+        "name": "The First Order",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Organization"],
+        "cost": 8,
+        "power": 8,
+        "hp": 12,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: All friendly First Order units get +3/+3. This unit can't be attacked by units with 6 or less power."
+    },
+
+    # === RARE CARDS ===
+    "LOTF_016": {
+        "name": "The Force Awakens",
+        "set": "Legends of the Force",
+        "type": "Event",
+        "traits": ["Heroism"],
+        "cost": 8,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "All friendly units get +3/+3. All enemy units take 3 damage."
+    },
+    "LOTF_017": {
+        "name": "The Last Jedi",
+        "set": "Legends of the Force",
+        "type": "Event",
+        "traits": ["Heroism"],
+        "cost": 9,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "All friendly units get +4/+4. All enemy units take 4 damage."
+    },
+    "LOTF_018": {
+        "name": "The Rise of Skywalker",
+        "set": "Legends of the Force",
+        "type": "Event",
+        "traits": ["Heroism"],
+        "cost": 10,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "All friendly units get +5/+5. All enemy units take 5 damage."
+    },
+
+    # === LEGENDARY CARDS ===
+    "LOTF_019": {
+        "name": "The Resistance",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Organization"],
+        "cost": 10,
+        "power": 10,
+        "hp": 15,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: All friendly units get +3/+3. This unit can't be attacked by units with 6 or less power."
+    },
+    "LOTF_020": {
+        "name": "The First Order Star Destroyer",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Vehicle"],
+        "cost": 12,
+        "power": 12,
+        "hp": 18,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: Destroy all enemy units with 5 or less power. This unit can't be attacked by units with 8 or less power."
+    },
+
+    # === SPARK OF REBELLION - ADDITIONAL CARDS ===
+    "SOR_101": {
+        "name": "Luke Skywalker (Farmboy)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw a card."
+    },
+    "SOR_102": {
+        "name": "Princess Leia (Senator)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +1/+1 this round."
+    },
+    "SOR_103": {
+        "name": "Han Solo (Smuggler)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Steal 1 resource from your opponent."
+    },
+    "SOR_104": {
+        "name": "Chewbacca (Wookiee)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Wookiee"],
+        "cost": 2,
+        "power": 2,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit takes damage, it gets +1/+1 permanently."
+    },
+    "SOR_105": {
+        "name": "C-3PO",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 1,
+        "power": 1,
+        "hp": 1,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +1/+1 this round."
+    },
+    "SOR_106": {
+        "name": "R2-D2",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 1,
+        "power": 1,
+        "hp": 1,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "SOR_107": {
+        "name": "Obi-Wan Kenobi (Jedi Master)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: All friendly Jedi units get +1/+1 this round."
+    },
+    "SOR_108": {
+        "name": "Darth Vader (Sith Lord)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units."
+    },
+    "SOR_109": {
+        "name": "Emperor Palpatine (Sith Master)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 7,
+        "power": 7,
+        "hp": 7,
+        "rarity": "Rare",
+        "variant": "Standard",
+        "description": "When Played: All friendly Sith units get +2/+2 this round."
+    },
+    "SOR_110": {
+        "name": "The Death Star (Station)",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Imperial", "Station"],
+        "cost": 10,
+        "power": 10,
+        "hp": 15,
+        "rarity": "Legendary",
+        "variant": "Standard",
+        "description": "When Played: Destroy all enemy units. This unit can't be attacked by units with 5 or less power."
+    },
+
+    # === SHADOWS OF THE GALAXY - ADDITIONAL CARDS ===
+    "SOTG_101": {
+        "name": "Boba Fett (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Mandalorian"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "SOTG_102": {
+        "name": "Jango Fett (Mandalorian)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Mandalorian"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Create a 1/1 Mandalorian Trooper token."
+    },
+    "SOTG_103": {
+        "name": "Dengar (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Look at the top 2 cards of your deck. Put one into your hand."
+    },
+    "SOTG_104": {
+        "name": "Zuckuss (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Gand"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It can't attack this round."
+    },
+    "SOTG_105": {
+        "name": "4-LOM (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Droid"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Steal 1 resource from your opponent."
+    },
+    "SOTG_106": {
+        "name": "Greedo (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Rodian"],
+        "cost": 1,
+        "power": 1,
+        "hp": 1,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "SOTG_107": {
+        "name": "Cad Bane (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Duros"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It can't use abilities this round."
+    },
+    "SOTG_108": {
+        "name": "Aurra Sing (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Palliduvan"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit attacks, it deals 1 additional damage."
+    },
+    "SOTG_109": {
+        "name": "Bossk (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Trandoshan"],
+        "cost": 3,
+        "power": 3,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit defeats an enemy unit, it gets +1/+1 permanently."
+    },
+    "SOTG_110": {
+        "name": "IG-88 (Bounty Hunter)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Bounty Hunter", "Droid"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to all enemy units."
+    },
+
+    # === TWILIGHT OF THE REPUBLIC - ADDITIONAL CARDS ===
+    "TOR_101": {
+        "name": "Anakin Skywalker (Padawan)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit attacks, it deals 1 additional damage."
+    },
+    "TOR_102": {
+        "name": "Ahsoka Tano (Padawan)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Togruta"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Ready a friendly unit. It can attack immediately."
+    },
+    "TOR_103": {
+        "name": "Obi-Wan Kenobi (Jedi Knight)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +2/+2 and Shield this round."
+    },
+    "TOR_104": {
+        "name": "Mace Windu (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units with 3 or less power."
+    },
+    "TOR_105": {
+        "name": "Yoda (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Unknown Species"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw 3 cards. All friendly Jedi units get +1/+1."
+    },
+    "TOR_106": {
+        "name": "Kit Fisto (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Nautolan"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "TOR_107": {
+        "name": "Plo Koon (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Kel Dor"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give all friendly units +1/+1 this round."
+    },
+    "TOR_108": {
+        "name": "Ki-Adi-Mundi (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Cerean"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Look at the top 5 cards of your deck. Put one into your hand."
+    },
+    "TOR_109": {
+        "name": "Shaak Ti (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Togruta"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Heal 3 damage from a friendly unit."
+    },
+    "TOR_110": {
+        "name": "Aayla Secura (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Twi'lek"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It can't attack this round."
+    },
+
+    # === JUMP TO LIGHTSPEED - ADDITIONAL CARDS ===
+    "JTL_101": {
+        "name": "Han Solo (Smuggler)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. This unit can attack twice per round."
+    },
+    "JTL_102": {
+        "name": "Chewbacca (Wookiee)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Wookiee"],
+        "cost": 3,
+        "power": 3,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit takes damage, it gets +1/+1 permanently."
+    },
+    "JTL_103": {
+        "name": "Princess Leia (Senator)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give all friendly units +1/+1 this round."
+    },
+    "JTL_104": {
+        "name": "Luke Skywalker (Pilot)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "JTL_105": {
+        "name": "Lando Calrissian (Smuggler)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Steal 2 resources from your opponent."
+    },
+    "JTL_106": {
+        "name": "Wedge Antilles (Pilot)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "JTL_107": {
+        "name": "Biggs Darklighter (Pilot)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +1/+1 this round."
+    },
+    "JTL_108": {
+        "name": "Jek Porkins (Pilot)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When this unit attacks, it deals 1 additional damage."
+    },
+    "JTL_109": {
+        "name": "Garven Dreis (Pilot)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Ready a friendly unit. It can attack immediately."
+    },
+    "JTL_110": {
+        "name": "Red Leader (Pilot)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: All friendly units get +1/+1 this round."
+    },
+
+    # === LEGENDS OF THE FORCE - ADDITIONAL CARDS ===
+    "LOTF_101": {
+        "name": "Rey (Scavenger)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. This unit can attack twice per round."
+    },
+    "LOTF_102": {
+        "name": "Kylo Ren (Sith)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "LOTF_103": {
+        "name": "Finn (Stormtrooper)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +2/+2 this round."
+    },
+    "LOTF_104": {
+        "name": "Poe Dameron (Pilot)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "LOTF_105": {
+        "name": "BB-8 (Droid)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 1,
+        "power": 1,
+        "hp": 1,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Draw a card."
+    },
+    "LOTF_106": {
+        "name": "C-3PO (Droid)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +1/+1 this round."
+    },
+    "LOTF_107": {
+        "name": "R2-D2 (Droid)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "LOTF_108": {
+        "name": "General Hux (First Order)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: All friendly First Order units get +1/+1 this round."
+    },
+    "LOTF_109": {
+        "name": "Captain Phasma (First Order)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units with 2 or less power."
+    },
+    "LOTF_110": {
+        "name": "Supreme Leader Snoke (First Order)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["First Order", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Common",
+        "variant": "Standard",
+        "description": "When Played: All friendly First Order units get +2/+2 this round."
+    },
+
+    # === FOIL VARIANTS ===
+    "SOR_001_FOIL": {
+        "name": "Stormtrooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Imperial", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Foil",
+        "description": "When Played: You may search your deck for up to 2 Stormtrooper units, reveal them, and draw them."
+    },
+    "SOR_002_FOIL": {
+        "name": "Clone Trooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Clone", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Foil",
+        "description": "When Played: Ready a resource."
+    },
+    "SOR_003_FOIL": {
+        "name": "B1 Battle Droid",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Droid", "Trooper"],
+        "cost": 1,
+        "power": 1,
+        "hp": 1,
+        "rarity": "Common",
+        "variant": "Foil",
+        "description": "Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.)"
+    },
+    "SOR_004_FOIL": {
+        "name": "Rebel Trooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Foil",
+        "description": "When Played: Give a Shield token to another friendly unit."
+    },
+    "SOR_005_FOIL": {
+        "name": "First Order Stormtrooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["First Order", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Foil",
+        "description": "Sentinel (Units in this arena can't attack your base unless they defeat this unit first.)"
+    },
+
+    # === HYPERSPACE VARIANTS ===
+    "SOR_001_HYPERSPACE": {
+        "name": "Stormtrooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Imperial", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Hyperspace",
+        "description": "When Played: You may search your deck for up to 2 Stormtrooper units, reveal them, and draw them."
+    },
+    "SOR_002_HYPERSPACE": {
+        "name": "Clone Trooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Clone", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Hyperspace",
+        "description": "When Played: Ready a resource."
+    },
+    "SOR_003_HYPERSPACE": {
+        "name": "B1 Battle Droid",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Droid", "Trooper"],
+        "cost": 1,
+        "power": 1,
+        "hp": 1,
+        "rarity": "Common",
+        "variant": "Hyperspace",
+        "description": "Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.)"
+    },
+    "SOR_004_HYPERSPACE": {
+        "name": "Rebel Trooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["Rebel", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Hyperspace",
+        "description": "When Played: Give a Shield token to another friendly unit."
+    },
+    "SOR_005_HYPERSPACE": {
+        "name": "First Order Stormtrooper",
+        "set": "Spark of Rebellion",
+        "type": "Unit",
+        "traits": ["First Order", "Trooper"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Common",
+        "variant": "Hyperspace",
+        "description": "Sentinel (Units in this arena can't attack your base unless they defeat this unit first.)"
+    },
+
+    # === SHOWCASE VARIANTS (LEADER CARDS) ===
+    "SOR_LEADER_001_SHOWCASE": {
+        "name": "Luke Skywalker (Leader)",
+        "set": "Spark of Rebellion",
+        "type": "Leader",
+        "traits": ["Rebel", "Human"],
+        "cost": 0,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Legendary",
+        "variant": "Showcase",
+        "description": "Leader Ability: All friendly Rebel units get +1/+1."
+    },
+    "SOR_LEADER_002_SHOWCASE": {
+        "name": "Darth Vader (Leader)",
+        "set": "Spark of Rebellion",
+        "type": "Leader",
+        "traits": ["Sith", "Human"],
+        "cost": 0,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Legendary",
+        "variant": "Showcase",
+        "description": "Leader Ability: All friendly Sith units get +1/+1."
+    },
+    "SOR_LEADER_003_SHOWCASE": {
+        "name": "Princess Leia (Leader)",
+        "set": "Spark of Rebellion",
+        "type": "Leader",
+        "traits": ["Rebel", "Human"],
+        "cost": 0,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Legendary",
+        "variant": "Showcase",
+        "description": "Leader Ability: Draw a card when you play a Rebel unit."
+    },
+    "SOR_LEADER_004_SHOWCASE": {
+        "name": "Emperor Palpatine (Leader)",
+        "set": "Spark of Rebellion",
+        "type": "Leader",
+        "traits": ["Sith", "Human"],
+        "cost": 0,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Legendary",
+        "variant": "Showcase",
+        "description": "Leader Ability: Deal 1 damage to an enemy unit when you play a Sith unit."
+    },
+    "SOR_LEADER_005_SHOWCASE": {
+        "name": "Han Solo (Leader)",
+        "set": "Spark of Rebellion",
+        "type": "Leader",
+        "traits": ["Rebel", "Human"],
+        "cost": 0,
+        "power": 0,
+        "hp": 0,
+        "rarity": "Legendary",
+        "variant": "Showcase",
+        "description": "Leader Ability: Steal 1 resource when you play a Rebel unit."
+    },
+
+    # === ADDITIONAL SETS - SHADOWS OF THE GALAXY ===
+    "SOTG_201": {
+        "name": "Darth Maul (Sith Lord)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Zabrak"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units. This unit can attack twice per round."
+    },
+    "SOTG_202": {
+        "name": "Asajj Ventress (Sith Assassin)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Dathomirian"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Choose an enemy unit. It takes 2 damage at the end of each round."
+    },
+    "SOTG_203": {
+        "name": "Savage Opress (Sith Warrior)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Zabrak"],
+        "cost": 4,
+        "power": 4,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When this unit takes damage, it gets +1/+1 permanently."
+    },
+    "SOTG_204": {
+        "name": "Count Dooku (Sith Lord)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. All friendly Sith units get +1/+1."
+    },
+    "SOTG_205": {
+        "name": "Darth Sidious (Sith Master)",
+        "set": "Shadows of the Galaxy",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 7,
+        "power": 7,
+        "hp": 7,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 3 damage to all enemy units. All friendly Sith units get +2/+2."
+    },
+
+    # === ADDITIONAL SETS - TWILIGHT OF THE REPUBLIC ===
+    "TOR_201": {
+        "name": "Obi-Wan Kenobi (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: All friendly Jedi units get +1/+1 this round."
+    },
+    "TOR_202": {
+        "name": "Anakin Skywalker (Jedi Knight)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When this unit attacks, it deals 1 additional damage."
+    },
+    "TOR_203": {
+        "name": "Ahsoka Tano (Jedi Knight)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Togruta"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Ready a friendly unit. It can attack immediately."
+    },
+    "TOR_204": {
+        "name": "Mace Windu (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to all enemy units with 3 or less power."
+    },
+    "TOR_205": {
+        "name": "Yoda (Jedi Master)",
+        "set": "Twilight of the Republic",
+        "type": "Unit",
+        "traits": ["Jedi", "Unknown Species"],
+        "cost": 7,
+        "power": 7,
+        "hp": 7,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 3 cards. All friendly Jedi units get +1/+1."
+    },
+
+    # === ADDITIONAL SETS - JUMP TO LIGHTSPEED ===
+    "JTL_201": {
+        "name": "The Millennium Falcon (Ship)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 6,
+        "power": 6,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 3 cards. This unit can attack twice per round."
+    },
+    "JTL_202": {
+        "name": "X-Wing Fighter (Ship)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. This unit can attack twice per round."
+    },
+    "JTL_203": {
+        "name": "Y-Wing Bomber (Ship)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 3 damage to all enemy units."
+    },
+    "JTL_204": {
+        "name": "A-Wing Interceptor (Ship)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: This unit can attack immediately. It can attack twice per round."
+    },
+    "JTL_205": {
+        "name": "B-Wing Heavy Fighter (Ship)",
+        "set": "Jump to Lightspeed",
+        "type": "Unit",
+        "traits": ["Rebel", "Vehicle"],
+        "cost": 5,
+        "power": 5,
+        "hp": 6,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+
+    # === ADDITIONAL SETS - LEGENDS OF THE FORCE ===
+    "LOTF_201": {
+        "name": "Rey (Jedi)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Jedi", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw 2 cards. This unit can attack twice per round."
+    },
+    "LOTF_202": {
+        "name": "Kylo Ren (Sith Lord)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Sith", "Human"],
+        "cost": 5,
+        "power": 5,
+        "hp": 5,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 2 damage to an enemy unit. If it's defeated, draw a card."
+    },
+    "LOTF_203": {
+        "name": "Finn (Resistance)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 3,
+        "power": 3,
+        "hp": 3,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Give a friendly unit +2/+2 this round."
+    },
+    "LOTF_204": {
+        "name": "Poe Dameron (Resistance)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Human"],
+        "cost": 4,
+        "power": 4,
+        "hp": 4,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Deal 1 damage to an enemy unit."
+    },
+    "LOTF_205": {
+        "name": "BB-8 (Resistance)",
+        "set": "Legends of the Force",
+        "type": "Unit",
+        "traits": ["Rebel", "Droid"],
+        "cost": 2,
+        "power": 2,
+        "hp": 2,
+        "rarity": "Uncommon",
+        "variant": "Standard",
+        "description": "When Played: Draw a card."
     }
 }
 
@@ -4565,6 +6605,53 @@ def get_cards_by_trait(trait):
     """Buscar cartas por trait"""
     return [card_data for card_data in TCG_CARDS_DATABASE.values() if trait in card_data.get("traits", [])]
 
+def get_cards_by_variant(variant):
+    """Buscar cartas por variação"""
+    return [card_data for card_data in TCG_CARDS_DATABASE.values() if card_data.get("variant") == variant]
+
+def get_cards_by_rarity_and_variant(rarity, variant):
+    """Buscar cartas por raridade e variação"""
+    return [card_data for card_data in TCG_CARDS_DATABASE.values() 
+            if card_data.get("rarity") == rarity and card_data.get("variant") == variant]
+
+def get_leader_cards():
+    """Buscar cartas de líder"""
+    return [card_data for card_data in TCG_CARDS_DATABASE.values() if card_data.get("type") == "Leader"]
+
+def get_foil_cards():
+    """Buscar cartas foil"""
+    return get_cards_by_variant("Foil")
+
+def get_hyperspace_cards():
+    """Buscar cartas hyperspace"""
+    return get_cards_by_variant("Hyperspace")
+
+def get_showcase_cards():
+    """Buscar cartas showcase"""
+    return get_cards_by_variant("Showcase")
+
+def get_variant_limit(rarity):
+    """Obter limite de cartas variantes para uma raridade"""
+    return VARIANT_LIMITS.get(rarity, 0)
+
+def check_variant_availability(rarity, variant, current_count):
+    """Verificar se ainda é possível obter cartas variantes de uma raridade específica"""
+    if variant == "Standard":
+        return True  # Cartas Standard não têm limite
+    
+    limit = get_variant_limit(rarity)
+    return current_count < limit
+
+def get_available_variant_cards(rarity, variant, current_count):
+    """Obter cartas variantes disponíveis considerando os limites"""
+    if variant == "Standard":
+        return get_cards_by_rarity_and_variant(rarity, variant)
+    
+    if not check_variant_availability(rarity, variant, current_count):
+        return []  # Limite atingido
+    
+    return get_cards_by_rarity_and_variant(rarity, variant)
+
 # Probabilidades de drop por raridade
 BOOSTER_DROP_RATES = {
     "Common": 0.60,      # 60% de chance
@@ -4573,7 +6660,22 @@ BOOSTER_DROP_RATES = {
     "Legendary": 0.01    # 1% de chance
 }
 
+# Probabilidades de drop por variação
+VARIANT_DROP_RATES = {
+    "Standard": 0.85,    # 85% de chance
+    "Foil": 0.05,        # 5% de chance
+    "Hyperspace": 0.02,  # 2% de chance
+    "Showcase": 0.001     # 0,1% de chance (apenas para cartas de líder)
+}
+
 # Configurações do sistema
 BOOSTER_PRICE = 450  # CG por booster
 CARDS_PER_BOOSTER = 5  # Número de cartas por booster
 
+# Limites de cartas variantes por raridade
+VARIANT_LIMITS = {
+    "Common": 35,      # Máximo 35 cartas variantes comuns
+    "Uncommon": 25,    # Máximo 25 cartas variantes incomuns
+    "Rare": 10,        # Máximo 10 cartas variantes raras
+    "Legendary": 3     # Máximo 3 cartas variantes lendárias
+}

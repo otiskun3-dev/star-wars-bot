@@ -12,11 +12,18 @@ import os
 # O código original tinha TCG_CARDS_DATABASE e funções relacionadas definidas diretamente em main.py
 # O novo código os importa do módulo 'tcg_cards' e especifica o novo TCG_DB_PATH
 from tcg_cards import (
+    TCG_CARDS_DATABASE,
     get_card_by_id,
     get_cards_by_rarity,
     get_all_cards,
     get_all_card_ids,
+    get_cards_by_rarity_and_variant,
+    get_available_variant_cards,
+    check_variant_availability,
+    get_variant_limit,
     BOOSTER_DROP_RATES,
+    VARIANT_DROP_RATES,
+    VARIANT_LIMITS,
     BOOSTER_PRICE,
     CARDS_PER_BOOSTER
 )
@@ -346,6 +353,7 @@ async def init_tcg_db():
         ''')
 
         await db.commit()
+
 
 # ==========================
 # HELPER FUNCTIONS FOR CG SYNC
@@ -3161,7 +3169,7 @@ class AjudaView(View):
             embed.add_field(
                 name="Comandos Disponíveis:",
                 value=(
-                    "`!booster [quantidade]` - Comprar 1-20 booster packs (450 CG cada)\n"
+                    "`!booster [quantidade]` - Comprar 1-50 booster packs (450 CG cada)\n"
                     "`!colecao [@usuário]` - Ver coleção de cartas (mostra IDs)\n"
                     "`!carta <nome ou ID>` - Ver detalhes de uma carta específica\n"
                     "`!trocar @usuário <meu_ID> <ID_dele>` - Propor troca usando IDs\n"
@@ -3171,7 +3179,6 @@ class AjudaView(View):
                 ),
                 inline=False
             )
-
         elif self.current_category == "mercado_cartas":
             embed = discord.Embed(title="💰 Mercado de Cartas", color=0x00ff00)
             embed.add_field(
@@ -3752,15 +3759,28 @@ class BoosterCarousel(View):
             "Legendary": "🟠"
         }
 
+        # Emojis para variações
+        variant_emoji = {
+            "Standard": "",
+            "Foil": "✨",
+            "Hyperspace": "🌟",
+            "Showcase": "💎"
+        }
+
+        # Título com emoji de variação
+        variant_emoji_text = variant_emoji.get(card_data.get('variant', 'Standard'), '')
+        title = f"🎴 Carta {self.current_card + 1}/{self.total_cards}: {variant_emoji_text}{card_data['name']}{variant_emoji_text}"
+        
         embed = discord.Embed(
-            title=f"🎴 Carta {self.current_card + 1}/{self.total_cards}: {card_data['name']}",
+            title=title,
             color=rarity_colors[card_data['rarity']]
         )
 
         # Informações da carta
+        variant_text = f" | **{card_data.get('variant', 'Standard')}**" if card_data.get('variant', 'Standard') != 'Standard' else ""
         embed.add_field(
             name="📋 Informações",
-            value=f"{rarity_emoji[card_data['rarity']]} **{card_data['rarity']}** | **{card_data['type']}**\n**ID:** {card_id}\n**Set:** {card_data['set']}",
+            value=f"{rarity_emoji[card_data['rarity']]} **{card_data['rarity']}** | **{card_data['type']}**{variant_text}\n**ID:** {card_id}\n**Set:** {card_data['set']}",
             inline=True
         )
 
@@ -3882,8 +3902,8 @@ class BoosterCarousel(View):
 async def comprar_booster(ctx, quantidade: int = 1):
     """Comprar um ou múltiplos booster packs de cartas do Star Wars Unlimited"""
 
-    if quantidade <= 0 or quantidade > 20:
-        await ctx.send("❌ Você deve comprar entre 1 e 20 boosters.")
+    if quantidade <= 0 or quantidade > 50:
+        await ctx.send("❌ Você deve comprar entre 1 e 50 boosters.")
         return
 
     total_cost = BOOSTER_PRICE * quantidade
@@ -3903,6 +3923,25 @@ async def comprar_booster(ctx, quantidade: int = 1):
     # Gerar cartas para todos os boosters
     all_pulled_cards = []
 
+    # Contar cartas variantes existentes por raridade
+    async def get_variant_counts():
+        variant_counts = {"Common": 0, "Uncommon": 0, "Rare": 0, "Legendary": 0}
+        async with aiosqlite.connect(TCG_DB_PATH) as db:
+            cursor = await db.execute('''
+                SELECT card_id, quantity FROM tcg_collection WHERE user_id = ?
+            ''', (ctx.author.id,))
+            collection = await cursor.fetchall()
+            
+            for card_id, quantity in collection:
+                card_data = get_card_by_id(card_id)
+                if card_data and card_data.get('variant', 'Standard') != 'Standard':
+                    rarity = card_data['rarity']
+                    variant_counts[rarity] += quantity
+        return variant_counts
+
+    # Obter contagens atuais de cartas variantes
+    current_variant_counts = await get_variant_counts()
+
     async with aiosqlite.connect(TCG_DB_PATH) as tcg_db:
         for booster_num in range(quantidade):
             for _ in range(CARDS_PER_BOOSTER):
@@ -3917,8 +3956,38 @@ async def comprar_booster(ctx, quantidade: int = 1):
                         selected_rarity = rarity
                         break
 
-                # Selecionar carta aleatória da raridade escolhida
-                available_cards = get_cards_by_rarity(selected_rarity)
+                # Determinar variação baseada na probabilidade e limites
+                variant_rand = random.random()
+                variant_cumulative_prob = 0
+                selected_variant = "Standard"  # Default
+
+                # Verificar quais variações estão disponíveis para esta raridade
+                available_variants = []
+                for variant, prob in VARIANT_DROP_RATES.items():
+                    if variant == "Standard" or check_variant_availability(selected_rarity, variant, current_variant_counts[selected_rarity]):
+                        available_variants.append((variant, prob))
+
+                # Se não há variações especiais disponíveis, forçar Standard
+                if not any(v[0] != "Standard" for v in available_variants):
+                    selected_variant = "Standard"
+                else:
+                    # Recalcular probabilidades baseadas nas variações disponíveis
+                    total_prob = sum(prob for _, prob in available_variants)
+                    normalized_probs = [(variant, prob/total_prob) for variant, prob in available_variants]
+                    
+                    for variant, prob in normalized_probs:
+                        variant_cumulative_prob += prob
+                        if variant_rand <= variant_cumulative_prob:
+                            selected_variant = variant
+                            break
+
+                # Selecionar carta aleatória da raridade e variação escolhidas
+                available_cards = get_available_variant_cards(selected_rarity, selected_variant, current_variant_counts[selected_rarity])
+                
+                # Se não houver cartas da variação específica, buscar cartas da raridade com qualquer variação
+                if not available_cards:
+                    available_cards = get_cards_by_rarity(selected_rarity)
+                
                 if available_cards:
                     selected_card_data = random.choice(available_cards)
 
@@ -3953,6 +4022,10 @@ async def comprar_booster(ctx, quantidade: int = 1):
                             INSERT INTO tcg_collection (user_id, card_id, quantity)
                             VALUES (?, ?, 1)
                         ''', (ctx.author.id, selected_card_id))
+
+                    # Atualizar contagem de cartas variantes se necessário
+                    if selected_card_data.get('variant', 'Standard') != 'Standard':
+                        current_variant_counts[selected_rarity] += 1
 
                     all_pulled_cards.append((selected_card_id, is_new, previous_qty))
 
@@ -4016,6 +4089,26 @@ async def comprar_booster(ctx, quantidade: int = 1):
             inline=True
         )
 
+        # Cartas variantes obtidas
+        variant_cards = []
+        for card_id, is_new, previous_qty in all_pulled_cards:
+            card_data = get_card_by_id(card_id)
+            if card_data and card_data.get('variant', 'Standard') != 'Standard':
+                variant_emoji = {
+                    "Foil": "✨",
+                    "Hyperspace": "🌟", 
+                    "Showcase": "💎"
+                }
+                emoji = variant_emoji.get(card_data.get('variant', 'Standard'), '')
+                variant_cards.append(f"{emoji} **{card_data['name']}** ({card_data.get('variant', 'Standard')})")
+
+        if variant_cards:
+            embed.add_field(
+                name="✨ Cartas Variantes Obtidas",
+                value="\n".join(variant_cards),
+                inline=False
+            )
+
         # Top cartas obtidas
         top_cards = sorted(card_summary.items(), key=lambda x: x[1], reverse=True)[:10]
         cards_text = []
@@ -4031,6 +4124,50 @@ async def comprar_booster(ctx, quantidade: int = 1):
 
         embed.set_footer(text=f"Saldo restante: {new_credits} CG | Use !colecao para ver sua coleção")
         await ctx.send(embed=embed)
+
+@bot.command(name="limites_variantes")
+async def ver_limites_variantes(ctx):
+    """Ver os limites de cartas variantes por raridade"""
+    
+    # Contar cartas variantes atuais
+    async with aiosqlite.connect(TCG_DB_PATH) as db:
+        cursor = await db.execute('''
+            SELECT card_id, quantity FROM tcg_collection WHERE user_id = ?
+        ''', (ctx.author.id,))
+        collection = await cursor.fetchall()
+        
+        variant_counts = {"Common": 0, "Uncommon": 0, "Rare": 0, "Legendary": 0}
+        
+        for card_id, quantity in collection:
+            card_data = get_card_by_id(card_id)
+            if card_data and card_data.get('variant', 'Standard') != 'Standard':
+                rarity = card_data['rarity']
+                variant_counts[rarity] += quantity
+
+    embed = discord.Embed(
+        title="📊 Limites de Cartas Variantes",
+        description="Limites de cartas variantes por raridade:",
+        color=0x00ff00
+    )
+
+    rarity_emoji = {"Common": "⚪", "Uncommon": "🟢", "Rare": "🔵", "Legendary": "🟠"}
+    
+    for rarity in ["Common", "Uncommon", "Rare", "Legendary"]:
+        current = variant_counts[rarity]
+        limit = get_variant_limit(rarity)
+        percentage = (current / limit * 100) if limit > 0 else 0
+        
+        status_emoji = "✅" if current < limit else "❌"
+        progress_bar = "█" * int(percentage / 10) + "░" * (10 - int(percentage / 10))
+        
+        embed.add_field(
+            name=f"{rarity_emoji[rarity]} {rarity}",
+            value=f"{status_emoji} {current}/{limit} ({percentage:.1f}%)\n`{progress_bar}`",
+            inline=True
+        )
+
+    embed.set_footer(text="Use !booster para tentar obter mais cartas variantes!")
+    await ctx.send(embed=embed)
 
 class ColecaoView(View):
     def __init__(self, ctx, target, cards):
@@ -4225,6 +4362,7 @@ async def ver_colecao(ctx, member: discord.Member = None):
 
     view = ColecaoView(ctx, target, final_cards)
     await view.update_message()
+
 
 @bot.command(name="trocar")
 async def trocar_carta(ctx, member: discord.Member, minha_carta_id: str, *, carta_dele_id: str):
